@@ -25,6 +25,12 @@ App({
 
   async callAI(prompt, imageBase64 = null) {
     const config = this.globalData.aiConfig;
+    const hasRealApi = config.apiUrl && !config.apiUrl.includes('your-ai-api.com') &&
+                       config.apiKey && !config.apiKey.includes('YOUR_API_KEY');
+    if (!hasRealApi) {
+      console.log('[AI] 未配置真实API，返回模拟数据');
+      return this.getMockAIResponse(prompt);
+    }
     try {
       const messages = [
         { role: 'system', content: '你是一个专业的小学生教育助手，擅长分析题目、发现错误原因、举一反三。请用简单易懂的语言回答，适合小学生和家长理解。' },
