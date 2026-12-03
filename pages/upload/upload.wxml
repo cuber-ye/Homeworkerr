@@ -1,0 +1,91 @@
+<!-- pages/upload/upload.wxml -->
+<view class="container">
+  <view class="card">
+    <view class="card-title">题目图片</view>
+    <view class="image-area">
+      <view class="image-preview" wx:if="{{imagePath}}" bindtap="previewImage">
+        <image src="{{imagePath}}" mode="aspectFit" show-menu-by-longpress></image>
+      </view>
+      <view class="upload-placeholder" wx:else bindtap="chooseImage">
+        <view class="upload-icon">📷</view>
+        <view class="upload-text">点击拍照或选择图片</view>
+        <view class="upload-hint">支持拍照、从相册选择</view>
+      </view>
+      <view class="image-actions" wx:if="{{imagePath}}">
+        <view class="btn btn-secondary flex-1" bindtap="chooseImage">重新选择</view>
+        <view class="btn btn-ghost flex-1" bindtap="clearImage">清除</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{imagePath}}">
+    <view class="flex justify-between items-center mb-16">
+      <view class="card-title" style="margin-bottom:0;">AI识别结果</view>
+      <view class="btn btn-primary" style="height:56rpx; font-size:24rpx; padding:0 30rpx;" bindtap="recognizeText" wx:if="{{!recognizing}}">
+        {{recognized ? '重新识别' : '开始识别'}}
+      </view>
+    </view>
+    <view class="loading" wx:if="{{recognizing}}">
+      <view class="loading-spinner"></view>
+      <text>AI正在识别中...</text>
+    </view>
+    <view wx:elif="{{recognized}}">
+      <view class="input-group">
+        <view class="input-label">题目内容（可编辑）</view>
+        <textarea class="input-field" value="{{questionText}}" bindinput="onTextInput" placeholder="题目文字" auto-height></textarea>
+      </view>
+    </view>
+    <view wx:else class="text-muted text-center" style="padding:30rpx 0;">
+      请点击"开始识别"进行AI文字识别
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{imagePath}}">
+    <view class="card-title">题目信息</view>
+    <view class="input-group" bindtap="showSubjectPicker">
+      <view class="input-label">所属学科</view>
+      <view class="input-field">
+        <text class="text-primary">{{subject || '请选择学科'}}</text>
+        <text class="float-right text-muted">›</text>
+      </view>
+    </view>
+    <view class="input-group">
+      <view class="input-label">题目分类</view>
+      <input class="input-field" value="{{category}}" bindinput="onCategoryInput" placeholder="如：计算、应用、几何等" />
+    </view>
+    <view class="input-group">
+      <view class="input-label">这道题做对了吗？</view>
+      <view class="judge-options">
+        <view class="judge-option {{isWrong === false ? 'correct active' : ''}}" bindtap="setJudge" data-value="false">
+          <text>✅ 做对了</text>
+        </view>
+        <view class="judge-option {{isWrong === true ? 'wrong active' : ''}}" bindtap="setJudge" data-value="true">
+          <text>❌ 做错了</text>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{isWrong === true}}">
+      <view class="input-label mb-16">错题原因（可多选）</view>
+      <view class="reason-options">
+        <view class="reason-tag {{reasons.indexOf(item) > -1 ? 'selected' : ''}}" wx:for="{{reasonOptions}}" wx:key="*this" bindtap="toggleReason" data-item="{{item}}">
+          {{item}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="save-area">
+    <view class="btn btn-primary" style="width:100%; height:96rpx; font-size:32rpx;" bindtap="saveRecord" wx:if="{{imagePath}}">保存到题库</view>
+  </view>
+</view>
+
+<view class="modal-mask" wx:if="{{showSubjectModal}}" bindtap="hideSubjectPicker"></view>
+<view class="modal-bottom" wx:if="{{showSubjectModal}}">
+  <view class="modal-header">选择学科</view>
+  <view class="subject-list">
+    <view class="subject-item {{subject === item ? 'active' : ''}}" wx:for="{{subjectOptions}}" wx:key="*this" bindtap="selectSubject" data-item="{{item}}">
+      {{item}}
+    </view>
+  </view>
+  <view class="btn btn-ghost" style="margin:20rpx;" bindtap="hideSubjectPicker">取消</view>
+</view>

@@ -1,0 +1,68 @@
+<!-- pages/redo/redo.wxml -->
+<view class="container">
+  <view class="card">
+    <view class="card-title">选择日期</view>
+    <view class="date-picker-section">
+      <picker mode="date" value="{{selectedDate}}" bindchange="onDateChange">
+        <view class="date-picker">
+          <text class="date-icon">📅</text>
+          <text class="date-value">{{selectedDate || '点击选择日期'}}</text>
+          <text class="date-arrow">›</text>
+        </view>
+      </picker>
+      <view class="quick-dates">
+        <view class="quick-date {{quickDate === item.value ? 'active' : ''}}" wx:for="{{quickDates}}" wx:key="value" bindtap="setQuickDate" data-value="{{item.value}}">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{selectedDate}}">
+    <view class="flex justify-between items-center mb-16">
+      <view class="card-title" style="margin-bottom:0;">{{selectedDate}} 错题</view>
+      <view class="text-sm text-primary">共 {{dateWrongQuestions.length}} 题</view>
+    </view>
+    <view wx:if="{{dateWrongQuestions.length > 0}}">
+      <view class="question-check-item {{item._checked ? 'checked' : ''}}" wx:for="{{dateWrongQuestions}}" wx:key="id" bindtap="toggleCheck" data-index="{{index}}">
+        <view class="checkbox-wrap">
+          <view class="checkbox {{item._checked ? 'checked' : ''}}"><text wx:if="{{item._checked}}">✓</text></view>
+        </view>
+        <view class="question-info">
+          <view class="question-text">{{item.questionText}}</view>
+          <view class="question-meta">
+            <text class="tag tag-subject">{{item.subject}}</text>
+            <text class="text-muted text-sm">{{item.category || '未分类'}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="select-all-bar">
+        <view class="select-all" bindtap="toggleSelectAll">
+          <view class="checkbox {{allChecked ? 'checked' : ''}}"><text wx:if="{{allChecked}}">✓</text></view>
+          <text>全选</text>
+        </view>
+        <view class="selected-count">已选 {{selectedCount}} / {{dateWrongQuestions.length}}</view>
+      </view>
+    </view>
+    <view class="empty-state" wx:else>
+      <view class="empty-icon">📝</view>
+      <view class="empty-text">该日期没有错题</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{selectedDate && selectedCount > 0}}">
+    <view class="card-title">已选题目概览</view>
+    <view class="selected-preview">
+      <view class="preview-item" wx:for="{{selectedQuestions}}" wx:key="id">
+        <view class="preview-num">{{index + 1}}</view>
+        <view class="preview-text">{{item.questionText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="action-bar" wx:if="{{selectedDate && selectedCount > 0}}">
+    <view class="action-info">
+      <view class="action-count">📄 将生成 {{selectedCount}} 道错题的练习文档</view>
+      <view class="action-hint">可直接打印给孩子使用</view>
+    </view>
+    <view class="btn btn-primary generate-btn" bindtap="generateDocument" loading="{{generating}}">📄 生成文档</view>
+  </view>
+</view>

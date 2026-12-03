@@ -1,0 +1,54 @@
+<!-- pages/library/library.wxml -->
+<view class="container">
+  <view class="search-bar">
+    <view class="search-input-wrap">
+      <text class="search-icon">🔍</text>
+      <input class="search-input" placeholder="搜索题目内容、学科..." value="{{keyword}}" bindinput="onSearchInput" confirm-type="search" bindconfirm="doSearch" />
+      <text class="clear-icon" wx:if="{{keyword}}" bindtap="clearSearch">✕</text>
+    </view>
+  </view>
+
+  <view class="filter-section">
+    <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="filter-row">
+        <view class="filter-label">学科:</view>
+        <view class="filter-tag {{filterSubject === item ? 'active' : ''}}" wx:for="{{subjects}}" wx:key="*this" bindtap="setSubjectFilter" data-value="{{item}}">{{item}}</view>
+      </view>
+    </scroll-view>
+    <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="filter-row">
+        <view class="filter-label">对错:</view>
+        <view class="filter-tag {{filterResult === item.value ? 'active' : ''}} {{item.type}}" wx:for="{{resultOptions}}" wx:key="value" bindtap="setResultFilter" data-value="{{item.value}}">{{item.label}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="stat-bar" wx:if="{{results.length > 0}}">
+    <text>共找到 <text class="text-primary font-bold">{{results.length}}</text> 道题</text>
+  </view>
+
+  <view class="library-list" wx:if="{{results.length > 0}}">
+    <view class="library-item" wx:for="{{results}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+      <view class="item-image" wx:if="{{item.imagePath}}">
+        <image src="{{item.imagePath}}" mode="aspectFill"></image>
+      </view>
+      <view class="item-content">
+        <view class="item-text">{{item.questionText}}</view>
+        <view class="item-meta">
+          <text class="tag tag-subject">{{item.subject}}</text>
+          <text class="tag {{item.isWrong ? 'tag-wrong' : 'tag-correct'}}">{{item.isWrong ? '❌ 错' : '✅ 对'}}</text>
+          <text class="text-muted text-sm">{{item.dateStr}}</text>
+        </view>
+        <view class="item-reasons" wx:if="{{item.isWrong && item.reasons.length > 0}}">
+          <text class="reason-text">原因：{{item.reasons.join('、')}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:if="{{results.length === 0}}">
+    <view class="empty-icon">📚</view>
+    <view class="empty-text">{{keyword || filterSubject !== '全部' || filterResult !== 'all' ? '没有找到符合条件的题目' : '题库还是空的'}}</view>
+    <view class="btn btn-primary" style="width: 300rpx; margin-top: 20rpx;" bindtap="goUpload" wx:if="{{!keyword && filterSubject === '全部' && filterResult === 'all'}}">去上传题目</view>
+  </view>
+</view>

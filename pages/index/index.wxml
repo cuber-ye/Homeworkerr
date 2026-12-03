@@ -1,0 +1,81 @@
+<!-- pages/index/index.wxml -->
+<view class="container">
+  <view class="welcome-card">
+    <view class="welcome-info">
+      <view class="welcome-title">嗨，同学！👋</view>
+      <view class="welcome-subtitle">让错题变成进步的阶梯</view>
+    </view>
+    <view class="welcome-emoji">📚</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">学习概览</view>
+    <view class="stat-grid">
+      <view class="stat-item"><view class="stat-value">{{stats.total}}</view><view class="stat-label">总题数</view></view>
+      <view class="stat-item correct"><view class="stat-value">{{stats.correct}}</view><view class="stat-label">答对</view></view>
+      <view class="stat-item wrong"><view class="stat-value">{{stats.wrong}}</view><view class="stat-label">答错</view></view>
+      <view class="stat-item"><view class="stat-value text-primary">{{stats.accuracy}}%</view><view class="stat-label">正确率</view></view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">功能中心</view>
+    <view class="func-grid">
+      <view class="func-item" bindtap="goUpload">
+        <view class="func-icon func-icon-camera">📷</view>
+        <view class="func-name">拍照上传</view>
+        <view class="func-desc">上传题目到题库</view>
+      </view>
+      <view class="func-item" bindtap="goAnalysis">
+        <view class="func-icon func-icon-chart">📊</view>
+        <view class="func-name">对错分析</view>
+        <view class="func-desc">统计正确率</view>
+      </view>
+      <view class="func-item" bindtap="goReason">
+        <view class="func-icon func-icon-brain">🧠</view>
+        <view class="func-name">错题原因</view>
+        <view class="func-desc">AI分析原因</view>
+      </view>
+      <view class="func-item" bindtap="goRedo">
+        <view class="func-icon func-icon-repeat">🔄</view>
+        <view class="func-name">错题重做</view>
+        <view class="func-desc">生成练习文档</view>
+      </view>
+      <view class="func-item" bindtap="goPractice">
+        <view class="func-icon func-icon-lightbulb">💡</view>
+        <view class="func-name">举一反三</view>
+        <view class="func-desc">相似题练习</view>
+      </view>
+      <view class="func-item" bindtap="goLibrary">
+        <view class="func-icon func-icon-book">📖</view>
+        <view class="func-name">题库查询</view>
+        <view class="func-desc">按学科日期查</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{recentWrong.length > 0}}">
+    <view class="flex justify-between items-center mb-16">
+      <view class="card-title" style="margin-bottom:0;">最近错题</view>
+      <view class="text-sm text-primary" bindtap="goLibrary">查看全部 →</view>
+    </view>
+    <view class="wrong-list">
+      <view class="wrong-item" wx:for="{{recentWrong}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+        <view class="wrong-badge">❌</view>
+        <view class="wrong-content">
+          <view class="wrong-text">{{item.questionText || '未识别的题目'}}</view>
+          <view class="wrong-meta">
+            <text class="tag tag-subject">{{item.subject || '未分类'}}</text>
+            <text class="text-muted text-sm">{{item.dateStr}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:if="{{recentWrong.length === 0 && stats.total === 0}}">
+    <view class="empty-icon">📝</view>
+    <view class="empty-text">还没有上传任何题目哦</view>
+    <view class="btn btn-primary" style="width: 300rpx; margin-top: 20rpx;" bindtap="goUpload">开始上传</view>
+  </view>
+</view>

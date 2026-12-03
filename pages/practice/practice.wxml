@@ -1,0 +1,71 @@
+<!-- pages/practice/practice.wxml -->
+<view class="container">
+  <view class="card">
+    <view class="card-title">选择日期</view>
+    <view class="date-picker-section">
+      <picker mode="date" value="{{selectedDate}}" bindchange="onDateChange">
+        <view class="date-picker">
+          <text class="date-icon">📅</text>
+          <text class="date-value">{{selectedDate || '点击选择日期'}}</text>
+          <text class="date-arrow">›</text>
+        </view>
+      </picker>
+      <view class="quick-dates">
+        <view class="quick-date {{quickDate === item.value ? 'active' : ''}}" wx:for="{{quickDates}}" wx:key="value" bindtap="setQuickDate" data-value="{{item.value}}">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{selectedDate}}">
+    <view class="flex justify-between items-center mb-16">
+      <view class="card-title" style="margin-bottom:0;">选择要举一反三的错题</view>
+      <view class="text-sm text-primary">共 {{dateWrongQuestions.length}} 题</view>
+    </view>
+    <view wx:if="{{dateWrongQuestions.length > 0}}">
+      <view class="question-check-item {{item._checked ? 'checked' : ''}}" wx:for="{{dateWrongQuestions}}" wx:key="id" bindtap="toggleCheck" data-index="{{index}}">
+        <view class="checkbox-wrap">
+          <view class="checkbox {{item._checked ? 'checked' : ''}}"><text wx:if="{{item._checked}}">✓</text></view>
+        </view>
+        <view class="question-info">
+          <view class="question-text">{{item.questionText}}</view>
+          <view class="question-meta">
+            <text class="tag tag-subject">{{item.subject}}</text>
+            <text class="text-muted text-sm">{{item.category || '未分类'}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="empty-state" wx:else>
+      <view class="empty-icon">📝</view>
+      <view class="empty-text">该日期没有错题</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{practiceQuestions.length > 0}}">
+    <view class="flex justify-between items-center mb-16">
+      <view class="card-title" style="margin-bottom:0;">AI生成的练习题</view>
+      <view class="text-sm text-primary">共 {{practiceQuestions.length}} 题</view>
+    </view>
+    <view class="practice-list">
+      <view class="practice-item" wx:for="{{practiceQuestions}}" wx:key="index">
+        <view class="practice-num">{{index + 1}}</view>
+        <view class="practice-content">
+          <view class="practice-text">{{item.text}}</view>
+          <view class="practice-source" wx:if="{{item.sourceQuestion}}">
+            <text class="text-muted text-sm">来源：{{item.sourceQuestion}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="action-area" wx:if="{{selectedDate && selectedCount > 0}}">
+    <view class="btn btn-primary" style="width:100%; height:88rpx;" bindtap="generatePractice" loading="{{generating}}">🤖 AI生成练习题（举一反三）</view>
+    <view class="btn btn-secondary mt-16" style="width:100%; height:88rpx;" bindtap="generateDocument" loading="{{exporting}}" wx:if="{{practiceQuestions.length > 0}}">📄 导出练习题文档</view>
+  </view>
+
+  <view class="tip-card">
+    <view class="tip-title">💡 使用提示</view>
+    <view class="tip-content">• 选择一道或多道错题\n• 点击"AI生成练习题"让AI生成相似题目\n• 生成后可以导出Word文档方便打印\n• 每道错题会生成3-5道相似练习题</view>
+  </view>
+</view>

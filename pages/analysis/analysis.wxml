@@ -1,0 +1,93 @@
+<!-- pages/analysis/analysis.wxml -->
+<view class="container">
+  <view class="card">
+    <view class="card-title">总体情况</view>
+    <view class="main-stats">
+      <view class="pie-wrap">
+        <view class="pie">
+          <view class="pie-center">
+            <view class="pie-value">{{stats.accuracy}}%</view>
+            <view class="pie-label">正确率</view>
+          </view>
+        </view>
+      </view>
+      <view class="stats-detail">
+        <view class="stats-row"><view class="stats-label">📝 总题数</view><view class="stats-num">{{stats.total}}</view></view>
+        <view class="stats-row"><view class="stats-label">✅ 答对</view><view class="stats-num text-success">{{stats.correct}}</view></view>
+        <view class="stats-row"><view class="stats-label">❌ 答错</view><view class="stats-num text-danger">{{stats.wrong}}</view></view>
+      </view>
+    </view>
+    <view class="progress-section">
+      <view class="progress-item">
+        <view class="progress-header"><text>正确率</text><text class="text-success">{{stats.accuracy}}%</text></view>
+        <view class="progress-bar"><view class="progress-fill correct" style="width: {{stats.accuracy}}%"></view></view>
+      </view>
+      <view class="progress-item">
+        <view class="progress-header"><text>错误率</text><text class="text-danger">{{stats.errorRate}}%</text></view>
+        <view class="progress-bar"><view class="progress-fill wrong" style="width: {{stats.errorRate}}%"></view></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">按学科分析</view>
+    <scroll-view scroll-x class="subject-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="subject-tabs">
+        <view class="subject-tab {{activeSubject === '全部' ? 'active' : ''}}" bindtap="selectSubject" data-value="全部">全部</view>
+        <view class="subject-tab {{activeSubject === item ? 'active' : ''}}" wx:for="{{subjects}}" wx:key="*this" bindtap="selectSubject" data-value="{{item}}">{{item}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">题目分类统计</view>
+    <view class="category-list" wx:if="{{categories.length > 0}}">
+      <view class="category-item" wx:for="{{categories}}" wx:key="name">
+        <view class="category-header">
+          <view class="category-name">{{item.name}}</view>
+          <view class="category-accuracy {{item.accuracy >= 80 ? 'good' : item.accuracy >= 60 ? 'medium' : 'bad'}}">{{item.accuracy}}%</view>
+        </view>
+        <view class="progress-bar">
+          <view class="progress-fill {{item.accuracy >= 80 ? 'correct' : item.accuracy >= 60 ? '' : 'wrong'}}" style="width: {{item.accuracy}}%"></view>
+        </view>
+        <view class="category-stats">
+          <text>共 {{item.total}} 题</text>
+          <text class="text-success">对 {{item.correct}}</text>
+          <text class="text-danger">错 {{item.wrong}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="empty-state" wx:else>
+      <view class="empty-icon">📊</view>
+      <view class="empty-text">暂无分类数据</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">错题原因分布</view>
+    <view class="reason-list" wx:if="{{reasonList.length > 0}}">
+      <view class="reason-item" wx:for="{{reasonList}}" wx:key="name">
+        <view class="reason-name">{{item.name}}</view>
+        <view class="reason-bar-wrap"><view class="reason-bar" style="width: {{item.percentage}}%"></view></view>
+        <view class="reason-count">{{item.count}}次</view>
+      </view>
+    </view>
+    <view class="empty-state" wx:else>
+      <view class="empty-icon">🧠</view>
+      <view class="empty-text">暂无错题原因数据</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{subjectStats.length > 1}}">
+    <view class="card-title">学科正确率对比</view>
+    <view class="subject-compare">
+      <view class="compare-item" wx:for="{{subjectStats}}" wx:key="subject">
+        <view class="compare-bar-wrap">
+          <view class="compare-bar {{item.accuracy >= 80 ? 'high' : item.accuracy >= 60 ? 'mid' : 'low'}}" style="height: {{item.accuracy}}rpx"></view>
+        </view>
+        <view class="compare-subject">{{item.subject}}</view>
+        <view class="compare-rate">{{item.accuracy}}%</view>
+      </view>
+    </view>
+  </view>
+</view>
