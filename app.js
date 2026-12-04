@@ -81,35 +81,37 @@ App({
   },
 
   getMockAIResponse(prompt) {
-    if (prompt.includes('OCR') || prompt.includes('识别题目')) {
-      return JSON.stringify({
-        text: '小明有15个苹果，分给小红7个，又买了5个，还剩多少个？',
-        subject: '数学',
-        grade: '二年级',
-        term: '上册',
-        difficulty: 'basic',
-        questionType: '整数减法应用题',
-        knowledgePoints: ['减法运算', '应用题']
-      });
+    if (prompt.indexOf('识别图片中所有的') > -1 || prompt.indexOf('拆分成独立的') > -1) {
+      return JSON.stringify([
+        { text: '小明有15个苹果，分给小红7个，又买了5个，还剩多少个？', subject: '数学' },
+        { text: '计算：36 + 28 = ？', subject: '数学' },
+        { text: '一个长方形长8厘米，宽5厘米，求它的周长。', subject: '数学' }
+      ]);
     }
-    if (prompt.includes('智能分析') || prompt.includes('自动判断')) {
-      return JSON.stringify({
-        text: '小明有15个苹果，分给小红7个，又买了5个，还剩多少个？',
-        subject: '数学',
-        grade: '二年级',
-        term: '上册',
-        difficulty: 'basic',
-        questionType: '整数加减应用题',
-        knowledgePoints: ['减法运算', '加法运算', '应用题'],
-        isWrong: false,
-        answer: '15 - 7 + 5 = 13（个）',
-        reasons: [],
-        keyInfoHighlight: [
-          { text: '15个苹果', type: '数量' },
-          { text: '分给小红7个', type: '减少' },
-          { text: '又买了5个', type: '增加' }
-        ]
-      });
+    if (prompt.indexOf('智能分析') > -1 || prompt.indexOf('返回JSON数组') > -1) {
+      return JSON.stringify([
+        {
+          text: '小明有15个苹果，分给小红7个，又买了5个，还剩多少个？',
+          subject: '数学', grade: '二年级', term: '上册', difficulty: 'basic',
+          questionType: '整数加减应用题',
+          knowledgePoints: ['减法运算', '加法运算', '应用题'],
+          isWrong: false, answer: '15 - 7 + 5 = 13（个）', reasons: []
+        },
+        {
+          text: '计算：36 + 28 = ？',
+          subject: '数学', grade: '二年级', term: '上册', difficulty: 'basic',
+          questionType: '计算',
+          knowledgePoints: ['加法运算', '进位加法'],
+          isWrong: true, answer: '64', reasons: ['计算粗心', '进位处理错误']
+        },
+        {
+          text: '一个长方形长8厘米，宽5厘米，求它的周长。',
+          subject: '数学', grade: '三年级', term: '上册', difficulty: 'intermediate',
+          questionType: '几何图形',
+          knowledgePoints: ['长方形周长公式', '几何图形'],
+          isWrong: true, answer: '(8 + 5) × 2 = 26（厘米）', reasons: ['公式记错', '忘记乘2']
+        }
+      ]);
     }
     if (prompt.includes('分类') || prompt.includes('统计')) {
       return JSON.stringify({

@@ -14,12 +14,16 @@ var EMPTY_QUESTION = function () {
 };
 
 var parseAIJSON = function (raw) {
+  if (!raw || typeof raw !== 'string') return null;
   try {
-    var clean = raw.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+    var clean = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
     var start = clean.indexOf('[');
     var end = clean.lastIndexOf(']') + 1;
     if (start > -1 && end > start) {
-      return JSON.parse(clean.substring(start, end));
+      var arrPart = clean.substring(start, end);
+      var parsed = JSON.parse(arrPart);
+      if (Array.isArray(parsed)) return parsed;
+      return [parsed];
     }
     start = clean.indexOf('{');
     end = clean.lastIndexOf('}') + 1;
@@ -28,9 +32,37 @@ var parseAIJSON = function (raw) {
       return [obj];
     }
     return null;
-  } catch (e) {
+  } catch (e1) {
+    try {
+      var clean2 = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+      var m = clean2.match(/"text"\s*:\s*"([^"]+)"/);
+      if (m && m[1]) {
+        return [{ text: m[1] }];
+      }
+    } catch (e2) {}
     return null;
   }
+};
+
+var extractTextList = function (raw) {
+  if (!raw) return null;
+  var parsed = parseAIJSON(raw);
+  if (parsed && parsed.length > 0) {
+    return parsed.map(function (item) {
+      if (typeof item === 'string') return { text: item };
+      return item;
+    });
+  }
+  var lines = raw.split(/\n+/);
+  var result = [];
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (line && line.length > 10 && !line.match(/^[{"\[\]}\s]+$/)) {
+      result.push({ text: line });
+    }
+  }
+  if (result.length > 0) return result;
+  return [{ text: raw }];
 };
 
 Page({
@@ -160,9 +192,9 @@ Page({
     this.setData({ recognizing: true });
     try {
       var base64 = await util.imageToBase64(this.data.imagePath);
-      var prompt = '请识别图片中所有的数学/语文/英语等题目文字。如果图中有多道题，请拆分成独立的题目。返回JSON数组格式：[{"text":"第1题完整文字","subject":"学科"},{"text":"第2题完整文字","subject":"学科"}]。每题text只包含该题自身的文字，不要包含其他题目。';
+      var prompt = '请识别图片中所有的题目文字。图片通常包含多道题，请按题号拆分（题号格式如 1. 2. 3. 或 (1) (2) (3) 或 8.(1) 8.(2) 等），一个独立题号就是一道题。返回JSON数组，每个元素对应一道题：[{"text":"第1题完整文字","subject":"学科"},{"text":"第2题完整文字","subject":"学科"}]。每道题的text字段只写这道题自身的文字，不要包含其他题目的文字。图片里有几道独立的题，就返回几个元素。严格返回JSON数组，不要加任何解释文字。';
       var result = await app.callAI(prompt, base64);
-      var parsed = parseAIJSON(result);
+      var parsed = extractTextList(result);
       var questions;
       if (parsed && parsed.length > 0) {
         questions = parsed.map(function (item) {
@@ -173,7 +205,7 @@ Page({
         });
       } else {
         var q = EMPTY_QUESTION();
-        q.questionText = result;
+        q.questionText = result || '未能识别';
         questions = [q];
       }
       this.setData({ questions: questions });
@@ -192,24 +224,24 @@ Page({
     util.showLoading('AI智能分析中...');
     try {
       var base64 = await util.imageToBase64(this.data.imagePath);
-      var prompt = '请对图片中所有题目进行全面的智能分析。如果图片中有多道题，请分别分析每一道，返回JSON数组，每个元素对应一道题。JSON格式如下：\n' +
+      var prompt = '请对图片中所有题目进行全面的智能分析。图片通常包含多道题，请按题号拆分（题号格式如 1. 2. 3. 或 (1) (2) (3) 或 8.(1) 8.(2) 等），一个独立题号就是一道题。每道题都单独分析，返回JSON数组，数组长度必须与图片中的独立题目数量一致。JSON格式如下：\n' +
         '[\n' +
         '  {\n' +
-        '    "text": "题目完整文字",\n' +
-        '    "subject": "学科",\n' +
+        '    "text": "这道题的完整文字",\n' +
+        '    "subject": "学科（语文/数学/英语/科学）",\n' +
         '    "grade": "所属年级（一年级到六年级）",\n' +
         '    "term": "所属学期（上册或下册）",\n' +
         '    "difficulty": "basic 或 intermediate 或 advanced",\n' +
-        '    "questionType": "题型分类名，如鸡兔同笼、行程问题",\n' +
+        '    "questionType": "题型分类名",\n' +
         '    "knowledgePoints": ["知识点1", "知识点2"],\n' +
         '    "isWrong": true或false,\n' +
         '    "answer": "正确答案",\n' +
-        '    "reasons": ["错误原因1", "原因2"]\n' +
+        '    "reasons": ["错误原因1"]\n' +
         '  }\n' +
         ']\n' +
-        '请严格返回JSON数组，不要包含其他文字。';
+        '重要：图片里有几道独立的题，就返回几个数组元素。严格返回JSON数组，不要包含任何解释性文字。';
       var result = await app.callAI(prompt, base64);
-      var parsed = parseAIJSON(result);
+      var parsed = extractTextList(result);
       var questions;
       if (parsed && parsed.length > 0) {
         questions = parsed.map(function (item) {
@@ -229,7 +261,7 @@ Page({
         });
       } else {
         var fallback = EMPTY_QUESTION();
-        fallback.questionText = result;
+        fallback.questionText = (result || '').replace(/[\[\]{}"]/g, '').trim() || 'AI解析异常，请重试';
         questions = [fallback];
       }
       this.setData({ questions: questions, recognized: true });
