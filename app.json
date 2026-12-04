@@ -45,16 +45,8 @@
       }
     ]
   },
-  "permission": {
-    "scope.camera": {
-      "desc": "用于拍摄题目照片"
-    },
-    "scope.writePhotosAlbum": {
-      "desc": "用于保存生成的文档"
-    }
-  },
   "requiredPrivateInfos": [
-    "chooseLocation"
+    "chooseMedia"
   ],
   "style": "v2",
   "sitemapLocation": "sitemap.json"
