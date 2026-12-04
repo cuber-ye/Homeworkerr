@@ -124,6 +124,9 @@ ${wrongQuestions.length > 0 ? `参考错题：\n${questionText}\n` : ''}
         expanded = this.getMockPractice(selectedType);
       }
 
+      expanded = expanded.map(q => ({
+        display: typeof q === 'string' ? q : (q.question || q.text || '')
+      }));
       this.setData({ expandedQuestions: expanded });
       util.hideLoading();
       util.showToast(`生成${expanded.length}道题！`, 'success');
@@ -191,7 +194,7 @@ ${wrongQuestions.length > 0 ? `参考错题：\n${questionText}\n` : ''}
         html += `<h2 style="color:#4A90D9;margin-top:30px">二、举一反三扩展题（共${expandedQuestions.length}题）</h2>`;
         expandedQuestions.forEach((q, i) => {
           html += `<div style="margin:15px 0;padding:15px;background:#F0F8FF;border-radius:8px">
-            <b style="color:#4A90D9">${i + 1}.</b> ${typeof q === 'string' ? q : (q.text || q.question || '')}
+            <b style="color:#4A90D9">${i + 1}.</b> ${q.display}
           </div>`;
         });
       }

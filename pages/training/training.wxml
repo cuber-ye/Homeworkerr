@@ -82,7 +82,7 @@
     <view class="expanded-list" wx:if="{{expandedQuestions.length > 0}}">
       <view class="expanded-item" wx:for="{{expandedQuestions}}" wx:key="index">
         <view class="ei-num">{{index + 1}}</view>
-        <view class="ei-text">{{typeof item === 'string' ? item : (item.text || item.question || '')}}</view>
+        <view class="ei-text">{{item.display}}</view>
       </view>
     </view>
     <view class="empty-mini" wx:elif="{{!generating}}">
