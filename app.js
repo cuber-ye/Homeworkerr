@@ -65,7 +65,7 @@ App({
             'content-type': 'application/json',
             'Authorization': `Bearer ${config.apiKey}`
           },
-          data: { model: config.model, messages, max_tokens: 1000 },
+          data: { model: config.model, messages, max_tokens: 2000 },
           success: resolve,
           fail: reject
         });

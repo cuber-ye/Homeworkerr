@@ -331,58 +331,77 @@ Page({
   async smartAnalyze() {
     if (!this.data.imagePath) return util.showToast('请先选择图片');
     this.setData({ smartAnalyzing: true });
-    util.showLoading('AI智能分析中...');
+    util.showLoading('第1/2步：识别所有题目...');
     try {
       var base64 = await util.imageToBase64(this.data.imagePath);
-      var prompt = '请对图片中所有题目进行全面的智能分析并拆分。图片里通常有很多道题，按题号拆分：\n' +
+      var splitPrompt = '请识别图片中所有的题目文字并拆分。图片里通常有很多道题，按题号拆分：\n' +
         '题号格式举例：1. 2. 3. / (1) (2) (3) / 8.(1) 8.(2) / ① ② ③ / 一、二、三\n' +
-        '一个独立的题号就是一道独立的题，必须拆成单独的数组元素，每道题单独分析。\n' +
-        '\n' +
-        '错误示范（禁止这样）：\n' +
-        '[{"text":"1.小明有5个苹果...2.小红有3支铅笔...","subject":"数学",...}]  ← 所有题塞一个text\n' +
-        '\n' +
-        '正确示范（必须这样，3道题返回3个元素）：\n' +
-        '[{"text":"小明有5个苹果，分给小红2个，还剩几个？","subject":"数学","grade":"一年级","term":"上册","difficulty":"basic","questionType":"减法应用题","knowledgePoints":["减法","应用题"],"isWrong":false,"answer":"3个","reasons":[]},\n' +
-        ' {"text":"小红有3支铅笔，又买了2支，一共有几支？","subject":"数学","grade":"一年级","term":"上册","difficulty":"basic","questionType":"加法应用题","knowledgePoints":["加法","应用题"],"isWrong":true,"answer":"5支","reasons":["计算粗心"]},\n' +
-        ' {"text":"计算：8 + 5 = ?","subject":"数学","grade":"一年级","term":"上册","difficulty":"basic","questionType":"计算","knowledgePoints":["进位加法"],"isWrong":false,"answer":"13","reasons":[]}]\n' +
-        '\n' +
-        '每道题的text只写这道题自身的文字，不要包含其他题号的内容。严格只返回JSON数组，不要任何其他文字。';
-      var result = await app.callAI(prompt, base64);
-      console.log('[smartAnalyze] AI原始返回长度:', result ? result.length : 0);
-      console.log('[smartAnalyze] AI原始返回前500字:', (result || '').substring(0, 500));
-      var parsed = extractTextList(result);
-      var questions;
-      if (parsed && parsed.length > 0) {
-        var lastSubject = '', lastGrade = '', lastTerm = '';
-        questions = parsed.map(function (item) {
-          var q = EMPTY_QUESTION();
-          q.questionText = item.text || '';
-          q.subject = item.subject || lastSubject;
-          q.grade = item.grade || lastGrade;
-          q.term = item.term || lastTerm;
-          if (q.subject) lastSubject = q.subject;
-          if (q.grade) lastGrade = q.grade;
-          if (q.term) lastTerm = q.term;
-          q.difficulty = item.difficulty || '';
-          q.questionType = item.questionType || '';
-          q.knowledgePoints = Array.isArray(item.knowledgePoints) ? item.knowledgePoints : [];
-          q.isWrong = typeof item.isWrong === 'boolean' ? item.isWrong : null;
-          q.reasons = Array.isArray(item.reasons) && item.isWrong ? item.reasons : [];
-          q.answer = item.answer || '';
-          q.autoAnalyzed = true;
-          return q;
-        });
-      } else {
-        var fallback = EMPTY_QUESTION();
-        fallback.questionText = (result || '').replace(/[\[\]{}"]/g, '').trim() || 'AI解析异常，请重试';
-        questions = [fallback];
+        '一个独立的题号就是一道独立的题。返回JSON数组，只需要text字段：[{"text":"第1题文字"},{"text":"第2题文字"}]\n' +
+        '图片里有几道独立的题，就返回几个数组元素。严格只返回JSON数组。';
+      var splitResult = await app.callAI(splitPrompt, base64);
+      var splitList = extractTextList(splitResult);
+      var questionTexts = [];
+      if (splitList && splitList.length > 0) {
+        for (var i = 0; i < splitList.length; i++) {
+          var t = splitList[i].text || '';
+          if (t && t.length > 5) questionTexts.push(t);
+        }
       }
+      if (questionTexts.length === 0) {
+        questionTexts = ['未能识别题目，请手动输入'];
+      }
+      console.log('[smartAnalyze] 阶段1识别出 ' + questionTexts.length + ' 道题');
+
+      util.showLoading('第2/2步：逐题智能分析（0/' + questionTexts.length + '）...');
+
+      var questions = [];
+      var sharedSubject = '', sharedGrade = '', sharedTerm = '';
+      for (var i2 = 0; i2 < questionTexts.length; i2++) {
+        var text = questionTexts[i2];
+        try {
+          var analyzePrompt = '请对下面这道小学题目做智能分析，返回一个JSON对象（只分析这1道题）：\n' +
+            '题目：' + text + '\n' +
+            '返回格式：{"subject":"学科","grade":"年级","term":"上册或下册","difficulty":"basic或intermediate或advanced","questionType":"题型名","knowledgePoints":["知识点1","知识点2"],"isWrong":true或false,"answer":"正确答案","reasons":["错误原因"]}\n' +
+            '严格只返回JSON，不要其他文字。';
+          var oneResult = await app.callAI(analyzePrompt, null);
+          var oneParsed = parseAIJSON(oneResult);
+          var item = (oneParsed && oneParsed.length > 0) ? oneParsed[0] : {};
+          var norm = normalizeItem(item);
+          var q = EMPTY_QUESTION();
+          q.questionText = text;
+          q.subject = norm.subject || sharedSubject;
+          q.grade = norm.grade || sharedGrade;
+          q.term = norm.term || sharedTerm;
+          if (q.subject) sharedSubject = q.subject;
+          if (q.grade) sharedGrade = q.grade;
+          if (q.term) sharedTerm = q.term;
+          q.difficulty = norm.difficulty || '';
+          q.questionType = norm.questionType || '';
+          q.knowledgePoints = Array.isArray(norm.knowledgePoints) ? norm.knowledgePoints : [];
+          q.isWrong = typeof norm.isWrong === 'boolean' ? norm.isWrong : null;
+          q.reasons = Array.isArray(norm.reasons) && q.isWrong ? norm.reasons : [];
+          q.answer = norm.answer || '';
+          q.autoAnalyzed = true;
+          questions.push(q);
+        } catch (oneErr) {
+          var qFallback = EMPTY_QUESTION();
+          qFallback.questionText = text;
+          qFallback.subject = sharedSubject;
+          qFallback.grade = sharedGrade;
+          qFallback.term = sharedTerm;
+          questions.push(qFallback);
+        }
+        util.showLoading('第2/2步：逐题智能分析（' + (i2 + 1) + '/' + questionTexts.length + '）...');
+      }
+
+      console.log('[smartAnalyze] 完成，共 ' + questions.length + ' 道');
       this.setData({ questions: questions, recognized: true });
       this.switchToQuestion(0);
       util.hideLoading();
       util.showToast('AI分析完成，共 ' + questions.length + ' 道题', 'success');
     } catch (error) {
       util.hideLoading();
+      console.error('[smartAnalyze] 失败:', error);
       util.showToast('智能分析失败，请重试');
     } finally {
       this.setData({ smartAnalyzing: false });
