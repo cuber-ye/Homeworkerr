@@ -45,9 +45,6 @@
       }
     ]
   },
-  "requiredPrivateInfos": [
-    "chooseMedia"
-  ],
   "style": "v2",
   "sitemapLocation": "sitemap.json"
 }
