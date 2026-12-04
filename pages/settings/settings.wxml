@@ -31,8 +31,20 @@
       <input class="form-input" value="{{apiKey}}" bindinput="onKeyInput" placeholder="sk-xxxxxxxxxxxxxxxxxxxx" password="{{false}}" />
     </view>
     <view class="form-item">
-      <view class="form-label">模型名称 <text class="form-optional">（可选，有默认值）</text></view>
-      <input class="form-input" value="{{model}}" bindinput="onModelInput" placeholder="deepseek-chat / qwen-plus / gpt-4o ..." />
+      <view class="form-label">模型名称</view>
+      <picker
+        wx:if="{{activePreset !== 'custom' && modelRangeLabels.length > 0}}"
+        mode="selector"
+        range="{{modelRangeLabels}}"
+        value="{{modelIndex}}"
+        bindchange="onModelPicker"
+      >
+        <view class="form-input picker-input">
+          <text>{{modelRangeLabels[modelIndex]}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+      <input wx:else class="form-input" value="{{model}}" bindinput="onModelInput" placeholder="请输入模型名称" />
     </view>
   </view>
 

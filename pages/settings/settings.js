@@ -4,31 +4,55 @@ const PRESETS = {
     name: 'DeepSeek',
     apiUrl: 'https://api.deepseek.com/v1/chat/completions',
     model: 'deepseek-chat',
-    domain: 'api.deepseek.com'
+    domain: 'api.deepseek.com',
+    models: [
+      { label: 'deepseek-chat（通用）', value: 'deepseek-chat' },
+      { label: 'deepseek-reasoner（思考）', value: 'deepseek-reasoner' }
+    ]
   },
   doubao: {
     name: '豆包（字节火山）',
     apiUrl: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
-    model: 'ep-20250101xxxxx',
-    domain: 'ark.cn-beijing.volces.com'
+    model: 'doubao-1-5-pro-32k-250115',
+    domain: 'ark.cn-beijing.volces.com',
+    models: [
+      { label: 'doubao-1.5-pro（推荐）', value: 'doubao-1-5-pro-32k-250115' },
+      { label: 'doubao-1.5-lite（便宜）', value: 'doubao-1-5-lite-32k-250115' },
+      { label: 'doubao-seed-1.6（视觉）', value: 'doubao-seed-1-6-250615' },
+      { label: 'ep-20250101xxxxx（自建推理接入点）', value: 'ep-20250101xxxxx' }
+    ]
   },
   tongyi: {
     name: '通义千问（阿里）',
     apiUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
     model: 'qwen-plus',
-    domain: 'dashscope.aliyuncs.com'
+    domain: 'dashscope.aliyuncs.com',
+    models: [
+      { label: 'qwen-plus（推荐）', value: 'qwen-plus' },
+      { label: 'qwen-turbo（快+便宜）', value: 'qwen-turbo' },
+      { label: 'qwen-max（最强）', value: 'qwen-max' },
+      { label: 'qwen-vl-plus（视觉）', value: 'qwen-vl-plus' }
+    ]
   },
   siliconflow: {
     name: '硅基流动',
     apiUrl: 'https://api.siliconflow.cn/v1/chat/completions',
     model: 'Qwen/Qwen2.5-7B-Instruct',
-    domain: 'api.siliconflow.cn'
+    domain: 'api.siliconflow.cn',
+    models: [
+      { label: 'Qwen2.5-7B-Instruct（快）', value: 'Qwen/Qwen2.5-7B-Instruct' },
+      { label: 'Qwen2.5-14B-Instruct（平衡）', value: 'Qwen/Qwen2.5-14B-Instruct' },
+      { label: 'Qwen2.5-32B-Instruct（强）', value: 'Qwen/Qwen2.5-32B-Instruct' },
+      { label: 'deepseek-ai/DeepSeek-V3', value: 'deepseek-ai/DeepSeek-V3' },
+      { label: 'Pro/moonshotai/Kimi-K2.5', value: 'moonshotai/Kimi-K2.5' }
+    ]
   },
   custom: {
     name: '自定义',
     apiUrl: '',
     model: '',
-    domain: ''
+    domain: '',
+    models: []
   }
 };
 
@@ -40,6 +64,9 @@ Page({
     apiUrl: '',
     apiKey: '',
     model: '',
+    modelIndex: 0,
+    modelRangeLabels: [],
+    modelRangeValues: [],
     testing: false,
     testResult: '',
     testSuccess: false,
@@ -49,11 +76,19 @@ Page({
   onLoad() {
     const saved = wx.getStorageSync('aiConfig') || {};
     if (saved.apiUrl) {
+      const presetKey = this.matchPreset(saved.apiUrl);
+      const p = PRESETS[presetKey];
+      const labels = p.models ? p.models.map(m => m.label) : [];
+      const values = p.models ? p.models.map(m => m.value) : [];
+      const modelIndex = values.indexOf(saved.model);
       this.setData({
         apiUrl: saved.apiUrl || '',
         apiKey: saved.apiKey || '',
         model: saved.model || '',
-        activePreset: this.matchPreset(saved.apiUrl)
+        activePreset: presetKey,
+        modelRangeLabels: labels,
+        modelRangeValues: values,
+        modelIndex: modelIndex >= 0 ? modelIndex : 0
       });
     } else {
       this.applyPreset('deepseek');
@@ -69,12 +104,25 @@ Page({
 
   applyPreset(key) {
     const p = PRESETS[key];
+    const labels = p.models ? p.models.map(m => m.label) : [];
+    const values = p.models ? p.models.map(m => m.value) : [];
     this.setData({
       activePreset: key,
-      apiUrl: p.apiUrl || this.data.apiUrl,
-      model: p.model || this.data.model,
+      apiUrl: p.apiUrl || '',
+      modelRangeLabels: labels,
+      modelRangeValues: values,
+      modelIndex: 0,
+      model: p.model || '',
       testResult: '',
       saved: false
+    });
+  },
+
+  onModelPicker(e) {
+    const idx = Number(e.detail.value);
+    this.setData({
+      modelIndex: idx,
+      model: this.data.modelRangeValues[idx]
     });
   },
 

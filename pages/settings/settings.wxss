@@ -71,6 +71,12 @@
   color: #333;
   box-sizing: border-box;
 }
+.picker-input {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.picker-arrow { font-size: 20rpx; color: #999; }
 
 .btn-test {
   width: 100%;
