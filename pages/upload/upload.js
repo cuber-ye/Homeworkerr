@@ -14,25 +14,34 @@ var EMPTY_QUESTION = function () {
 };
 
 var parseAIJSON = function (raw) {
-  if (!raw || typeof raw !== 'string') return null;
+  if (!raw || typeof raw !== 'string') { console.log('[parseAIJSON] raw无效:', typeof raw, raw); return null; }
   try {
     var clean = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+    console.log('[parseAIJSON] clean后前200字:', clean.substring(0, 200));
     var start = clean.indexOf('[');
     var end = clean.lastIndexOf(']') + 1;
+    console.log('[parseAIJSON] 找数组: start=' + start + ' end=' + end);
     if (start > -1 && end > start) {
       var arrPart = clean.substring(start, end);
       var parsed = JSON.parse(arrPart);
+      console.log('[parseAIJSON] 数组parse成功');
       if (Array.isArray(parsed)) return parsed;
       return [parsed];
     }
     start = clean.indexOf('{');
     end = clean.lastIndexOf('}') + 1;
+    console.log('[parseAIJSON] 找对象: start=' + start + ' end=' + end);
     if (start > -1 && end > start) {
-      var obj = JSON.parse(clean.substring(start, end));
+      var objStr = clean.substring(start, end);
+      console.log('[parseAIJSON] 对象子串:', objStr.substring(0, 300));
+      var obj = JSON.parse(objStr);
+      console.log('[parseAIJSON] 对象parse成功');
       return [obj];
     }
+    console.log('[parseAIJSON] 未找到JSON');
     return null;
   } catch (e1) {
+    console.log('[parseAIJSON] catch e1:', e1.message);
     try {
       var clean2 = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
       var m = clean2.match(/"text"\s*:\s*"([^"]+)"/);
