@@ -22,9 +22,13 @@
 
   <view class="card">
     <view class="card-title">② 填写 API Key</view>
-    <view class="form-item">
+    <view class="form-item" wx:if="{{activePreset === 'custom'}}">
       <view class="form-label">API URL</view>
       <input class="form-input" value="{{apiUrl}}" bindinput="onUrlInput" placeholder="https://api.xxx.com/v1/chat/completions" />
+    </view>
+    <view class="form-item" wx:if="{{activePreset !== 'custom'}}">
+      <view class="form-label">API URL <text class="form-locked">（预设，无需修改）</text></view>
+      <view class="form-input url-locked">{{apiUrl}}</view>
     </view>
     <view class="form-item">
       <view class="form-label">API Key</view>
