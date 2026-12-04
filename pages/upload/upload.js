@@ -370,9 +370,12 @@ Page({
             '返回格式：{"subject":"学科","grade":"年级","term":"上册或下册","difficulty":"basic或intermediate或advanced","questionType":"题型名","knowledgePoints":["知识点1","知识点2"],"isWrong":true或false,"answer":"正确答案","reasons":["错误原因"]}\n' +
             '严格只返回JSON，不要其他文字。';
           var oneResult = await app.callAI(analyzePrompt, null);
+          console.log('[smartAnalyze] 第' + (i2+1) + '题 AI原始返回:', oneResult);
           var oneParsed = parseAIJSON(oneResult);
+          console.log('[smartAnalyze] 第' + (i2+1) + '题 parseAIJSON结果:', JSON.stringify(oneParsed).substring(0, 300));
           var item = (oneParsed && oneParsed.length > 0) ? oneParsed[0] : {};
           var norm = normalizeItem(item);
+          console.log('[smartAnalyze] 第' + (i2+1) + '题 normalize后:', JSON.stringify(norm).substring(0, 300));
           var q = EMPTY_QUESTION();
           q.questionText = text;
           q.subject = norm.subject || sharedSubject;
@@ -389,7 +392,9 @@ Page({
           q.answer = norm.answer || '';
           q.autoAnalyzed = true;
           questions.push(q);
+          console.log('[smartAnalyze] 第' + (i2+1) + '题 最终入库:', 'subject=' + q.subject + ' grade=' + q.grade + ' term=' + q.term + ' diff=' + q.difficulty + ' qtype=' + q.questionType + ' kps=' + (q.knowledgePoints||[]).join(',') + ' wrong=' + q.isWrong);
         } catch (oneErr) {
+          console.error('[smartAnalyze] 第' + (i2+1) + '题 分析异常:', oneErr);
           var qFallback = EMPTY_QUESTION();
           qFallback.questionText = text;
           qFallback.subject = sharedSubject;
