@@ -73,12 +73,10 @@ var extractTextList = function (raw) {
     var result = [];
     for (var i = 0; i < parsed.length; i++) {
       var item = parsed[i];
-      var text = typeof item === 'string' ? item : (item.text || '');
+      var normalized = normalizeItem(item);
+      var text = normalized.text || '';
       var extras = {};
-      if (typeof item === 'object') {
-        extras = {};
-        for (var k in item) { if (k !== 'text') extras[k] = item[k]; }
-      }
+      for (var k in normalized) { if (k !== 'text') extras[k] = normalized[k]; }
       var split = splitTextByQuestionNos(text);
       if (split && split.length >= 2) {
         for (var j = 0; j < split.length; j++) {
@@ -87,10 +85,10 @@ var extractTextList = function (raw) {
           result.push(merged);
         }
       } else {
-        var one = typeof item === 'string' ? { text: item } : item;
-        result.push(one);
+        result.push(normalized);
       }
     }
+    console.log('[多题解析] 结果: ' + result.length + '道', JSON.stringify(result).substring(0, 500));
     if (result.length >= 1) return result;
   }
   var lines = raw.split(/\n+/);
@@ -103,6 +101,66 @@ var extractTextList = function (raw) {
   }
   if (result2.length > 0) return result2;
   return [{ text: raw }];
+};
+
+var FIELD_ALIAS = {
+  '学科': 'subject', '科目': 'subject',
+  '年级': 'grade',
+  '学期': 'term',
+  '难度': 'difficulty', '难度等级': 'difficulty',
+  '题型': 'questionType', '题目类型': 'questionType',
+  '知识点': 'knowledgePoints', '知识点列表': 'knowledgePoints',
+  '是否错误': 'isWrong', '对错': 'isWrong', '错题': 'isWrong',
+  '正确答案': 'answer', '答案': 'answer',
+  '错误原因': 'reasons', '原因': 'reasons',
+  '题目': 'text', '内容': 'text', '题干': 'text'
+};
+
+var DIFFICULTY_MAP = {
+  '基础': 'basic', '基础题': 'basic', '简单': 'basic', 'easy': 'basic',
+  '综合': 'intermediate', '综合题': 'intermediate', '中等': 'intermediate', 'middle': 'intermediate',
+  '进阶': 'advanced', '进阶题': 'advanced', '难题': 'advanced', '奥赛': 'advanced', '奥数': 'advanced', 'hard': 'advanced'
+};
+
+var normalizeItem = function (item) {
+  if (typeof item === 'string') return { text: item };
+  if (!item || typeof item !== 'object') return { text: String(item) };
+  var out = {};
+  for (var k in item) {
+    var realKey = FIELD_ALIAS[k] || k;
+    var val = item[k];
+    if (realKey === 'difficulty' && typeof val === 'string') {
+      out[realKey] = DIFFICULTY_MAP[val] || val;
+    } else if (realKey === 'knowledgePoints' && typeof val === 'string') {
+      out[realKey] = val.split(/[,，、;；]/).map(function (s) { return s.trim(); }).filter(Boolean);
+    } else if (realKey === 'reasons' && typeof val === 'string') {
+      out[realKey] = val.split(/[,，、;；]/).map(function (s) { return s.trim(); }).filter(Boolean);
+    } else {
+      out[realKey] = val;
+    }
+  }
+  if (!out.subject && out.knowledgePoints && out.knowledgePoints.length > 0) {
+    out.subject = guessSubjectFromPoints(out.knowledgePoints);
+  }
+  return out;
+};
+
+var SUBJECT_KEYWORDS = {
+  '数学': ['数', '计算', '运算', '几何', '图形', '方程', '应用', '分数', '小数', '加减', '乘除', '长度', '面积', '体积'],
+  '语文': ['字', '词', '句', '课文', '阅读', '写作', '拼音', '成语', '古诗', '文言文', '标点'],
+  '英语': ['字母', '单词', '英语', '英文', 'grammar', 'vocabulary'],
+  '科学': ['科学', '物理', '化学', '生物', '自然', '实验']
+};
+var guessSubjectFromPoints = function (points) {
+  var joined = points.join('');
+  var best = null, bestCount = 0;
+  for (var s in SUBJECT_KEYWORDS) {
+    var kw = SUBJECT_KEYWORDS[s];
+    var c = 0;
+    for (var i = 0; i < kw.length; i++) { if (joined.indexOf(kw[i]) > -1) c++; }
+    if (c > bestCount) { bestCount = c; best = s; }
+  }
+  return bestCount >= 2 ? best : '';
 };
 
 Page({
@@ -290,15 +348,21 @@ Page({
         '\n' +
         '每道题的text只写这道题自身的文字，不要包含其他题号的内容。严格只返回JSON数组，不要任何其他文字。';
       var result = await app.callAI(prompt, base64);
+      console.log('[smartAnalyze] AI原始返回长度:', result ? result.length : 0);
+      console.log('[smartAnalyze] AI原始返回前500字:', (result || '').substring(0, 500));
       var parsed = extractTextList(result);
       var questions;
       if (parsed && parsed.length > 0) {
+        var lastSubject = '', lastGrade = '', lastTerm = '';
         questions = parsed.map(function (item) {
           var q = EMPTY_QUESTION();
           q.questionText = item.text || '';
-          q.subject = item.subject || '';
-          q.grade = item.grade || '';
-          q.term = item.term || '';
+          q.subject = item.subject || lastSubject;
+          q.grade = item.grade || lastGrade;
+          q.term = item.term || lastTerm;
+          if (q.subject) lastSubject = q.subject;
+          if (q.grade) lastGrade = q.grade;
+          if (q.term) lastTerm = q.term;
           q.difficulty = item.difficulty || '';
           q.questionType = item.questionType || '';
           q.knowledgePoints = Array.isArray(item.knowledgePoints) ? item.knowledgePoints : [];
