@@ -155,6 +155,16 @@ App({
         '妈妈买了18个鸡蛋，用了9个做蛋糕，又买了6个，现在有多少个？'
       ]);
     }
-    return 'AI分析完成（模拟数据）';
+    return JSON.stringify({
+      subject: '数学',
+      grade: '二年级',
+      term: '上册',
+      difficulty: 'basic',
+      questionType: '计算题',
+      knowledgePoints: ['加法运算', '进位加法'],
+      isWrong: false,
+      answer: '示例答案',
+      reasons: []
+    });
   }
 });

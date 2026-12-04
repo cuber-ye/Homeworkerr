@@ -244,10 +244,16 @@ Page({
     });
   },
 
-  switchToQuestion: function (idx) {
-    idx = Number(idx);
+  switchToQuestion: function (e) {
+    var idx;
+    if (e && e.currentTarget && e.currentTarget.dataset) {
+      idx = Number(e.currentTarget.dataset.idx);
+    } else {
+      idx = Number(e);
+    }
     var q = this.data.questions[idx];
-    if (!q) return;
+    if (!q) { console.log('[switchToQuestion] 无此题 idx=' + idx); return; }
+    console.log('[switchToQuestion] 切换到第' + (idx+1) + '题, 字段: subject=' + q.subject + ' grade=' + q.grade + ' difficulty=' + q.difficulty + ' qtype=' + q.questionType + ' kps=' + (q.knowledgePoints||[]).join(','));
     this.setData({
       currentIdx: idx,
       editingQuestion: q,
