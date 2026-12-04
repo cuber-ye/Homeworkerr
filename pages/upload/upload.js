@@ -13,42 +13,82 @@ var EMPTY_QUESTION = function () {
   };
 };
 
+var extractFields = function (raw) {
+  var result = {};
+  if (!raw || typeof raw !== 'string') return result;
+  var clean = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+  var kvRe = /"([a-zA-Z]+)"\s*:\s*(?:"([^"]*)"|(true|false|null|\d+))/g;
+  var m;
+  while ((m = kvRe.exec(clean)) !== null) {
+    var key = m[1];
+    var val = m[2] !== undefined ? m[2] : m[3];
+    if (val === 'true') val = true;
+    else if (val === 'false') val = false;
+    else if (val === 'null') val = null;
+    result[key] = val;
+  }
+  var arrRe = /"([a-zA-Z]+)"\s*:\s*\[([^\]]*)\]/g;
+  while ((m = arrRe.exec(clean)) !== null) {
+    var akey = m[1];
+    var inner = m[2];
+    var items = [];
+    var sm;
+    var sRe = /"([^"]*)"/g;
+    while ((sm = sRe.exec(inner)) !== null) {
+      items.push(sm[1]);
+    }
+    if (items.length > 0) result[akey] = items;
+  }
+  return result;
+};
+
+var extractAllObjects = function (raw) {
+  if (!raw || typeof raw !== 'string') return [];
+  var items = [];
+  var braceRe = /\{[^{}]+\}/g;
+  var m;
+  var seen = {};
+  while ((m = braceRe.exec(raw)) !== null) {
+    var obj = extractFields(m[0]);
+    var sig = JSON.stringify(obj);
+    if (!seen[sig]) {
+      seen[sig] = true;
+      items.push(obj);
+    }
+  }
+  return items;
+};
+
 var parseAIJSON = function (raw) {
-  if (!raw || typeof raw !== 'string') { console.log('[parseAIJSON] raw无效:', typeof raw, raw); return null; }
+  if (!raw || typeof raw !== 'string') return null;
   try {
     var clean = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
-    console.log('[parseAIJSON] clean后前200字:', clean.substring(0, 200));
     var start = clean.indexOf('[');
     var end = clean.lastIndexOf(']') + 1;
-    console.log('[parseAIJSON] 找数组: start=' + start + ' end=' + end);
     if (start > -1 && end > start) {
       var arrPart = clean.substring(start, end);
       var parsed = JSON.parse(arrPart);
-      console.log('[parseAIJSON] 数组parse成功');
       if (Array.isArray(parsed)) return parsed;
       return [parsed];
     }
     start = clean.indexOf('{');
     end = clean.lastIndexOf('}') + 1;
-    console.log('[parseAIJSON] 找对象: start=' + start + ' end=' + end);
     if (start > -1 && end > start) {
-      var objStr = clean.substring(start, end);
-      console.log('[parseAIJSON] 对象子串:', objStr.substring(0, 300));
-      var obj = JSON.parse(objStr);
-      console.log('[parseAIJSON] 对象parse成功');
+      var obj = JSON.parse(clean.substring(start, end));
       return [obj];
     }
-    console.log('[parseAIJSON] 未找到JSON');
     return null;
   } catch (e1) {
-    console.log('[parseAIJSON] catch e1:', e1.message);
-    try {
-      var clean2 = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
-      var m = clean2.match(/"text"\s*:\s*"([^"]+)"/);
-      if (m && m[1]) {
-        return [{ text: m[1] }];
-      }
-    } catch (e2) {}
+    console.log('[parseAIJSON] JSON.parse失败，改用正则提取:', e1.message);
+    var objs = extractAllObjects(raw);
+    if (objs && objs.length > 0) {
+      console.log('[parseAIJSON] 正则提取到 ' + objs.length + ' 个对象');
+      return objs;
+    }
+    var single = extractFields(raw);
+    if (single && (single.text || single.subject || single.grade)) {
+      return [single];
+    }
     return null;
   }
 };
@@ -349,10 +389,11 @@ Page({
     util.showLoading('第1/2步：识别所有题目...');
     try {
       var base64 = await util.imageToBase64(this.data.imagePath);
-      var splitPrompt = '请识别图片中所有的题目文字并拆分。图片里通常有很多道题，按题号拆分：\n' +
-        '题号格式举例：1. 2. 3. / (1) (2) (3) / 8.(1) 8.(2) / ① ② ③ / 一、二、三\n' +
-        '一个独立的题号就是一道独立的题。返回JSON数组，只需要text字段：[{"text":"第1题文字"},{"text":"第2题文字"}]\n' +
-        '图片里有几道独立的题，就返回几个数组元素。严格只返回JSON数组。';
+      var splitPrompt = '你是一个OCR和题目拆分专家。请识别图片中所有的题目文字，并按题号拆分成独立题目。\n' +
+        '题号格式：1. 2. 3.  /  (1)(2)(3)  /  8.(1) 8.(2)  /  ①②③  /  一、二、三\n' +
+        '规则：一个独立题号 = 一道独立题目。图片里有几道独立的题，就返回几个元素。\n' +
+        '只返回JSON数组，格式：[{"text":"题目1文字"},{"text":"题目2文字"}]\n' +
+        '【重要】每个text值里绝对不能出现双引号"，也不能有换行，用中文引号""或单引号代替。';
       var splitResult = await app.callAI(splitPrompt, base64);
       var splitList = extractTextList(splitResult);
       var questionTexts = [];
@@ -374,10 +415,19 @@ Page({
       for (var i2 = 0; i2 < questionTexts.length; i2++) {
         var text = questionTexts[i2];
         try {
-          var analyzePrompt = '请对下面这道小学题目做智能分析，返回一个JSON对象（只分析这1道题）：\n' +
+          var analyzePrompt = '你是小学题目分析专家。分析下面这1道小学题，返回1个JSON对象：\n' +
             '题目：' + text + '\n' +
-            '返回格式：{"subject":"学科","grade":"年级","term":"上册或下册","difficulty":"basic或intermediate或advanced","questionType":"题型名","knowledgePoints":["知识点1","知识点2"],"isWrong":true或false,"answer":"正确答案","reasons":["错误原因"]}\n' +
-            '严格只返回JSON，不要其他文字。';
+            '字段要求：\n' +
+            '  subject: 学科（数学/语文/英语/科学）\n' +
+            '  grade: 年级（一年级~六年级）\n' +
+            '  term: 上册或下册\n' +
+            '  difficulty: basic(基础)/intermediate(综合)/advanced(奥数)\n' +
+            '  questionType: 题型（填空/选择/计算/应用/判断/操作/综合等）\n' +
+            '  knowledgePoints: 数组，2-4个知识点名\n' +
+            '  isWrong: true或false，判断学生这道题可能做错了吗\n' +
+            '  answer: 正确答案\n' +
+            '  reasons: 数组，isWrong为true时列出1-3个可能错误原因，否则空数组\n' +
+            '【格式禁忌】所有字符串值里禁止出现双引号"，禁止出现换行符。用中文引号""或单引号代替。只返回JSON对象本身，不要```json包裹，不要解释文字。';
           var oneResult = await app.callAI(analyzePrompt, null);
           console.log('[smartAnalyze] 第' + (i2+1) + '题 AI原始返回:', oneResult);
           var oneParsed = parseAIJSON(oneResult);
