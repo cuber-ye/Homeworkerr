@@ -1,5 +1,4 @@
-// pages/settings/settings.js
-const PRESETS = {
+var PRESETS = {
   deepseek: {
     name: 'DeepSeek',
     apiUrl: 'https://api.deepseek.com/v1/chat/completions',
@@ -19,7 +18,7 @@ const PRESETS = {
       { label: 'doubao-1.5-pro（推荐）', value: 'doubao-1-5-pro-32k-250115' },
       { label: 'doubao-1.5-lite（便宜）', value: 'doubao-1-5-lite-32k-250115' },
       { label: 'doubao-seed-1.6（视觉）', value: 'doubao-seed-1-6-250615' },
-      { label: 'ep-20250101xxxxx（自建推理接入点）', value: 'ep-20250101xxxxx' }
+      { label: 'ep-20250101xxxxx（自建接入点）', value: 'ep-20250101xxxxx' }
     ]
   },
   tongyi: {
@@ -44,7 +43,7 @@ const PRESETS = {
       { label: 'Qwen2.5-14B-Instruct（平衡）', value: 'Qwen/Qwen2.5-14B-Instruct' },
       { label: 'Qwen2.5-32B-Instruct（强）', value: 'Qwen/Qwen2.5-32B-Instruct' },
       { label: 'deepseek-ai/DeepSeek-V3', value: 'deepseek-ai/DeepSeek-V3' },
-      { label: 'Pro/moonshotai/Kimi-K2.5', value: 'moonshotai/Kimi-K2.5' }
+      { label: 'moonshotai/Kimi-K2.5', value: 'moonshotai/Kimi-K2.5' }
     ]
   },
   custom: {
@@ -56,9 +55,28 @@ const PRESETS = {
   }
 };
 
+var PRESET_KEYS = ['deepseek', 'doubao', 'tongyi', 'siliconflow', 'custom'];
+
+function mapLabels(arr) {
+  var result = [];
+  if (!arr) return result;
+  for (var i = 0; i < arr.length; i++) {
+    result.push(arr[i].label);
+  }
+  return result;
+}
+function mapValues(arr) {
+  var result = [];
+  if (!arr) return result;
+  for (var i = 0; i < arr.length; i++) {
+    result.push(arr[i].value);
+  }
+  return result;
+}
+
 Page({
   data: {
-    presetKeys: Object.keys(PRESETS),
+    presetKeys: PRESET_KEYS,
     presets: PRESETS,
     activePreset: 'deepseek',
     apiUrl: '',
@@ -73,14 +91,14 @@ Page({
     saved: false
   },
 
-  onLoad() {
-    const saved = wx.getStorageSync('aiConfig') || {};
+  onLoad: function () {
+    var saved = wx.getStorageSync('aiConfig') || {};
     if (saved.apiUrl) {
-      const presetKey = this.matchPreset(saved.apiUrl);
-      const p = PRESETS[presetKey];
-      const labels = p.models ? p.models.map(m => m.label) : [];
-      const values = p.models ? p.models.map(m => m.value) : [];
-      const modelIndex = values.indexOf(saved.model);
+      var presetKey = this.matchPreset(saved.apiUrl);
+      var p = PRESETS[presetKey];
+      var labels = mapLabels(p.models);
+      var values = mapValues(p.models);
+      var modelIndex = values.indexOf(saved.model);
       this.setData({
         apiUrl: saved.apiUrl || '',
         apiKey: saved.apiKey || '',
@@ -95,17 +113,19 @@ Page({
     }
   },
 
-  matchPreset(url) {
-    for (const [key, p] of Object.entries(PRESETS)) {
+  matchPreset: function (url) {
+    for (var i = 0; i < PRESET_KEYS.length; i++) {
+      var key = PRESET_KEYS[i];
+      var p = PRESETS[key];
       if (p.apiUrl && url === p.apiUrl) return key;
     }
     return 'custom';
   },
 
-  applyPreset(key) {
-    const p = PRESETS[key];
-    const labels = p.models ? p.models.map(m => m.label) : [];
-    const values = p.models ? p.models.map(m => m.value) : [];
+  applyPreset: function (key) {
+    var p = PRESETS[key];
+    var labels = mapLabels(p.models);
+    var values = mapValues(p.models);
     this.setData({
       activePreset: key,
       apiUrl: p.apiUrl || '',
@@ -118,142 +138,151 @@ Page({
     });
   },
 
-  onModelPicker(e) {
-    const idx = Number(e.detail.value);
+  onModelPicker: function (e) {
+    var idx = Number(e.detail.value);
+    var values = this.data.modelRangeValues;
     this.setData({
       modelIndex: idx,
-      model: this.data.modelRangeValues[idx]
+      model: values[idx]
     });
   },
 
-  onPresetTap(e) {
+  onPresetTap: function (e) {
     this.applyPreset(e.currentTarget.dataset.key);
   },
 
-  onUrlInput(e) {
+  onUrlInput: function (e) {
     this.setData({ apiUrl: e.detail.value, saved: false });
   },
-  onKeyInput(e) {
+  onKeyInput: function (e) {
     this.setData({ apiKey: e.detail.value, saved: false });
   },
-  onModelInput(e) {
+  onModelInput: function (e) {
     this.setData({ model: e.detail.value, saved: false });
   },
 
-  async testConnection() {
-    const { apiUrl, apiKey, model } = this.data;
+  testConnection: function () {
+    var that = this;
+    var apiUrl = this.data.apiUrl;
+    var apiKey = this.data.apiKey;
+    var model = this.data.model;
     if (!apiUrl || !apiKey) {
       wx.showToast({ title: '请先填写URL和Key', icon: 'none' });
       return;
     }
-    this.setData({ testing: true, testResult: '' });
-    try {
-      const res = await new Promise((resolve, reject) => {
-        wx.request({
-          url: apiUrl,
-          method: 'POST',
-          header: {
-            'content-type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          data: {
-            model: model || 'gpt-4o-mini',
-            messages: [{ role: 'user', content: '你好，请回复"连接成功"' }],
-            max_tokens: 20
-          },
-          timeout: 10000,
-          success: resolve,
-          fail: reject
-        });
-      });
-      if (res.statusCode === 200 && res.data && res.data.choices && res.data.choices.length > 0) {
-        this.setData({
-          testing: false,
-          testResult: `✅ 连接成功！AI回复："${res.data.choices[0].message.content.slice(0, 30)}"`,
-          testSuccess: true
-        });
-      } else if (res.statusCode === 401 || res.statusCode === 403) {
-        this.setData({
-          testing: false,
-          testResult: `❌ API Key 无效（HTTP ${res.statusCode}），请检查Key是否正确`,
-          testSuccess: false
-        });
-      } else if (res.statusCode === 404 || res.statusCode === 405) {
-        this.setData({
-          testing: false,
-          testResult: `❌ API URL 错误（HTTP ${res.statusCode}），请检查地址或请求方法`,
-          testSuccess: false
-        });
-      } else {
-        this.setData({
-          testing: false,
-          testResult: `❌ 返回异常（HTTP ${res.statusCode}）：${JSON.stringify(res.data || {}).slice(0, 100)}`,
-          testSuccess: false
-        });
+    that.setData({ testing: true, testResult: '' });
+    wx.request({
+      url: apiUrl,
+      method: 'POST',
+      header: {
+        'content-type': 'application/json',
+        'Authorization': 'Bearer ' + apiKey
+      },
+      data: {
+        model: model || 'gpt-4o-mini',
+        messages: [{ role: 'user', content: '你好，请回复"连接成功"' }],
+        max_tokens: 20
+      },
+      timeout: 10000,
+      success: function (res) {
+        if (res.statusCode === 200 && res.data && res.data.choices && res.data.choices.length > 0) {
+          var reply = res.data.choices[0].message.content.slice(0, 30);
+          that.setData({
+            testing: false,
+            testResult: '✅ 连接成功！AI回复："' + reply + '"',
+            testSuccess: true
+          });
+        } else if (res.statusCode === 401 || res.statusCode === 403) {
+          that.setData({
+            testing: false,
+            testResult: '❌ API Key 无效（HTTP ' + res.statusCode + '），请检查Key是否正确',
+            testSuccess: false
+          });
+        } else if (res.statusCode === 404 || res.statusCode === 405) {
+          that.setData({
+            testing: false,
+            testResult: '❌ API URL 错误（HTTP ' + res.statusCode + '），请检查地址或请求方法',
+            testSuccess: false
+          });
+        } else {
+          var respText = JSON.stringify(res.data || {}).slice(0, 100);
+          that.setData({
+            testing: false,
+            testResult: '❌ 返回异常（HTTP ' + res.statusCode + '）：' + respText,
+            testSuccess: false
+          });
+        }
+      },
+      fail: function (err) {
+        var msg = (err && err.errMsg) || String(err);
+        var tip = msg;
+        if (msg.indexOf('not in domain list') > -1 || msg.indexOf('不在以下 request 合法域名') > -1) {
+          var domainTip = that.data.activePreset !== 'custom'
+            ? PRESETS[that.data.activePreset].domain
+            : '你的域名';
+          tip = '❌ 域名未配置！请去微信小程序后台「开发 → 开发设置 → request 合法域名」添加域名：' + domainTip;
+        } else if (msg.indexOf('timeout') > -1) {
+          tip = '❌ 请求超时，请检查网络或API地址是否可达';
+        }
+        that.setData({ testing: false, testResult: tip, testSuccess: false });
       }
-    } catch (err) {
-      const msg = (err && err.errMsg) || String(err);
-      let tip = msg;
-      if (msg.indexOf('not in domain list') > -1 || msg.indexOf('不在以下 request 合法域名') > -1) {
-        const domainTip = this.data.activePreset !== 'custom'
-          ? PRESETS[this.data.activePreset].domain
-          : '你的域名';
-        tip = `❌ 域名未配置！请去微信小程序后台「开发 → 开发设置 → request 合法域名」添加域名：${domainTip}`;
-      } else if (msg.indexOf('timeout') > -1) {
-        tip = '❌ 请求超时，请检查网络或API地址是否可达';
-      }
-      this.setData({ testing: false, testResult: tip, testSuccess: false });
-    }
+    });
   },
 
-  saveConfig() {
-    const { apiUrl, apiKey, model } = this.data;
+  saveConfig: function () {
+    var apiUrl = this.data.apiUrl;
+    var apiKey = this.data.apiKey;
+    var model = this.data.model;
     if (!apiUrl) {
       wx.showToast({ title: '请填写API URL', icon: 'none' });
       return;
     }
-    const config = {
+    var config = {
       apiUrl: apiUrl.trim(),
       apiKey: apiKey.trim(),
       model: model.trim() || 'gpt-4o-mini'
     };
     wx.setStorageSync('aiConfig', config);
-    getApp().globalData.aiConfig = {
-      ...getApp().globalData.aiConfig,
-      ...config
-    };
+    var app = getApp();
+    app.globalData.aiConfig.apiUrl = config.apiUrl;
+    app.globalData.aiConfig.apiKey = config.apiKey;
+    app.globalData.aiConfig.model = config.model;
     this.setData({ saved: true });
     wx.showToast({ title: '已保存 ✅', icon: 'success' });
   },
 
-  clearConfig() {
+  clearConfig: function () {
+    var that = this;
     wx.showModal({
       title: '确定清除？',
       content: '清除后将恢复为模拟数据模式',
-      success: (res) => {
+      success: function (res) {
         if (res.confirm) {
           wx.removeStorageSync('aiConfig');
-          const app = getApp();
+          var app = getApp();
           app.globalData.aiConfig = {
             apiUrl: 'https://your-ai-api.com/v1/chat/completions',
             apiKey: 'YOUR_API_KEY_HERE',
             model: 'gpt-4o'
           };
-          this.setData({ apiKey: '', saved: false, testResult: '' });
+          that.setData({ apiKey: '', saved: false, testResult: '' });
           wx.showToast({ title: '已清除', icon: 'success' });
         }
       }
     });
   },
 
-  copyDomain() {
-    const domain = this.data.activePreset !== 'custom'
-      ? PRESETS[this.data.activePreset].domain
-      : '';
+  copyDomain: function () {
+    var domain = '';
+    if (this.data.activePreset !== 'custom') {
+      domain = PRESETS[this.data.activePreset].domain;
+    }
     if (!domain) return;
     wx.setClipboardData({
       data: domain,
-      success: () => wx.showToast({ title: '域名已复制', icon: 'success' })
+      success: function () {
+        wx.showToast({ title: '域名已复制', icon: 'success' });
+      }
     });
   }
 });
