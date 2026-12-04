@@ -44,24 +44,64 @@ var parseAIJSON = function (raw) {
   }
 };
 
+var splitTextByQuestionNos = function (text) {
+  if (!text || typeof text !== 'string') return null;
+  var patterns = [
+    /(?=(?:^|\n)\s*\d+[\.、)）:：])/g,
+    /(?=(?:^|\n)\s*\(\d+\))/g,
+    /(?=(?:^|\n)\s*（\d+）)/g,
+    /(?=(?:^|\n)\s*\d+[\.]\(\d+\))/g
+  ];
+  for (var i = 0; i < patterns.length; i++) {
+    var segs = text.split(patterns[i]);
+    if (segs.length >= 2) {
+      var cleaned = [];
+      for (var j = 0; j < segs.length; j++) {
+        var s = segs[j].trim();
+        if (s && s.length > 5) cleaned.push(s);
+      }
+      if (cleaned.length >= 2) return cleaned;
+    }
+  }
+  return null;
+};
+
 var extractTextList = function (raw) {
   if (!raw) return null;
   var parsed = parseAIJSON(raw);
   if (parsed && parsed.length > 0) {
-    return parsed.map(function (item) {
-      if (typeof item === 'string') return { text: item };
-      return item;
-    });
+    var result = [];
+    for (var i = 0; i < parsed.length; i++) {
+      var item = parsed[i];
+      var text = typeof item === 'string' ? item : (item.text || '');
+      var extras = {};
+      if (typeof item === 'object') {
+        extras = {};
+        for (var k in item) { if (k !== 'text') extras[k] = item[k]; }
+      }
+      var split = splitTextByQuestionNos(text);
+      if (split && split.length >= 2) {
+        for (var j = 0; j < split.length; j++) {
+          var merged = { text: split[j] };
+          for (var kk in extras) merged[kk] = extras[kk];
+          result.push(merged);
+        }
+      } else {
+        var one = typeof item === 'string' ? { text: item } : item;
+        result.push(one);
+      }
+    }
+    if (result.length >= 1) return result;
   }
   var lines = raw.split(/\n+/);
-  var result = [];
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i].trim();
+  var result2 = [];
+  for (var i2 = 0; i2 < lines.length; i2++) {
+    var line = lines[i2].trim();
     if (line && line.length > 10 && !line.match(/^[{"\[\]}\s]+$/)) {
-      result.push({ text: line });
+      result2.push({ text: line });
     }
   }
-  if (result.length > 0) return result;
+  if (result2.length > 0) return result2;
   return [{ text: raw }];
 };
 
@@ -192,7 +232,19 @@ Page({
     this.setData({ recognizing: true });
     try {
       var base64 = await util.imageToBase64(this.data.imagePath);
-      var prompt = '请识别图片中所有的题目文字。图片通常包含多道题，请按题号拆分（题号格式如 1. 2. 3. 或 (1) (2) (3) 或 8.(1) 8.(2) 等），一个独立题号就是一道题。返回JSON数组，每个元素对应一道题：[{"text":"第1题完整文字","subject":"学科"},{"text":"第2题完整文字","subject":"学科"}]。每道题的text字段只写这道题自身的文字，不要包含其他题目的文字。图片里有几道独立的题，就返回几个元素。严格返回JSON数组，不要加任何解释文字。';
+      var prompt = '请识别图片中所有的题目文字并拆分。图片里通常有很多道题，按题号拆分：\n' +
+        '题号格式举例：1. 2. 3. / (1) (2) (3) / 8.(1) 8.(2) / ① ② ③ / 一、二、三\n' +
+        '一个独立的题号就是一道独立的题，必须拆成单独的数组元素。\n' +
+        '\n' +
+        '错误示范（禁止这样）：\n' +
+        '[{"text":"1.小明有5个苹果...2.小红有3支铅笔...3.计算8+5=?"}]  ← 把所有题塞在一个text里\n' +
+        '\n' +
+        '正确示范（必须这样）：\n' +
+        '[{"text":"小明有5个苹果，分给小红2个，还剩几个？","subject":"数学"},\n' +
+        ' {"text":"小红有3支铅笔，又买了2支，一共有几支？","subject":"数学"},\n' +
+        ' {"text":"计算：8 + 5 = ?","subject":"数学"}]\n' +
+        '\n' +
+        '图片里有几道独立的题，就返回几个数组元素。严格只返回JSON数组，不要任何其他文字。';
       var result = await app.callAI(prompt, base64);
       var parsed = extractTextList(result);
       var questions;
@@ -224,22 +276,19 @@ Page({
     util.showLoading('AI智能分析中...');
     try {
       var base64 = await util.imageToBase64(this.data.imagePath);
-      var prompt = '请对图片中所有题目进行全面的智能分析。图片通常包含多道题，请按题号拆分（题号格式如 1. 2. 3. 或 (1) (2) (3) 或 8.(1) 8.(2) 等），一个独立题号就是一道题。每道题都单独分析，返回JSON数组，数组长度必须与图片中的独立题目数量一致。JSON格式如下：\n' +
-        '[\n' +
-        '  {\n' +
-        '    "text": "这道题的完整文字",\n' +
-        '    "subject": "学科（语文/数学/英语/科学）",\n' +
-        '    "grade": "所属年级（一年级到六年级）",\n' +
-        '    "term": "所属学期（上册或下册）",\n' +
-        '    "difficulty": "basic 或 intermediate 或 advanced",\n' +
-        '    "questionType": "题型分类名",\n' +
-        '    "knowledgePoints": ["知识点1", "知识点2"],\n' +
-        '    "isWrong": true或false,\n' +
-        '    "answer": "正确答案",\n' +
-        '    "reasons": ["错误原因1"]\n' +
-        '  }\n' +
-        ']\n' +
-        '重要：图片里有几道独立的题，就返回几个数组元素。严格返回JSON数组，不要包含任何解释性文字。';
+      var prompt = '请对图片中所有题目进行全面的智能分析并拆分。图片里通常有很多道题，按题号拆分：\n' +
+        '题号格式举例：1. 2. 3. / (1) (2) (3) / 8.(1) 8.(2) / ① ② ③ / 一、二、三\n' +
+        '一个独立的题号就是一道独立的题，必须拆成单独的数组元素，每道题单独分析。\n' +
+        '\n' +
+        '错误示范（禁止这样）：\n' +
+        '[{"text":"1.小明有5个苹果...2.小红有3支铅笔...","subject":"数学",...}]  ← 所有题塞一个text\n' +
+        '\n' +
+        '正确示范（必须这样，3道题返回3个元素）：\n' +
+        '[{"text":"小明有5个苹果，分给小红2个，还剩几个？","subject":"数学","grade":"一年级","term":"上册","difficulty":"basic","questionType":"减法应用题","knowledgePoints":["减法","应用题"],"isWrong":false,"answer":"3个","reasons":[]},\n' +
+        ' {"text":"小红有3支铅笔，又买了2支，一共有几支？","subject":"数学","grade":"一年级","term":"上册","difficulty":"basic","questionType":"加法应用题","knowledgePoints":["加法","应用题"],"isWrong":true,"answer":"5支","reasons":["计算粗心"]},\n' +
+        ' {"text":"计算：8 + 5 = ?","subject":"数学","grade":"一年级","term":"上册","difficulty":"basic","questionType":"计算","knowledgePoints":["进位加法"],"isWrong":false,"answer":"13","reasons":[]}]\n' +
+        '\n' +
+        '每道题的text只写这道题自身的文字，不要包含其他题号的内容。严格只返回JSON数组，不要任何其他文字。';
       var result = await app.callAI(prompt, base64);
       var parsed = extractTextList(result);
       var questions;
