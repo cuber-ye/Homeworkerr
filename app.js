@@ -20,7 +20,14 @@ App({
       ocrKey: 'YOUR_OCR_KEY_HERE'
     },
     userInfo: null,
-    subjects: ['语文', '数学', '英语', '科学', '其他']
+    subjects: ['语文', '数学', '英语', '科学', '其他'],
+    gradeOptions: ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级'],
+    termOptions: ['上册', '下册'],
+    difficultyMap: {
+      basic: { label: '基础题', color: '#52C41A' },
+      intermediate: { label: '综合题', color: '#4A90D9' },
+      advanced: { label: '进阶题', color: '#FA8C16' }
+    }
   },
 
   async callAI(prompt, imageBase64 = null) {
@@ -68,10 +75,34 @@ App({
   },
 
   getMockAIResponse(prompt) {
-    if (prompt.includes('识别') || prompt.includes('OCR')) {
+    if (prompt.includes('OCR') || prompt.includes('识别题目')) {
       return JSON.stringify({
         text: '小明有15个苹果，分给小红7个，又买了5个，还剩多少个？',
-        subject: '数学'
+        subject: '数学',
+        grade: '二年级',
+        term: '上册',
+        difficulty: 'basic',
+        questionType: '整数减法应用题',
+        knowledgePoints: ['减法运算', '应用题']
+      });
+    }
+    if (prompt.includes('智能分析') || prompt.includes('自动判断')) {
+      return JSON.stringify({
+        text: '小明有15个苹果，分给小红7个，又买了5个，还剩多少个？',
+        subject: '数学',
+        grade: '二年级',
+        term: '上册',
+        difficulty: 'basic',
+        questionType: '整数加减应用题',
+        knowledgePoints: ['减法运算', '加法运算', '应用题'],
+        isWrong: false,
+        answer: '15 - 7 + 5 = 13（个）',
+        reasons: [],
+        keyInfoHighlight: [
+          { text: '15个苹果', type: '数量' },
+          { text: '分给小红7个', type: '减少' },
+          { text: '又买了5个', type: '增加' }
+        ]
       });
     }
     if (prompt.includes('分类') || prompt.includes('统计')) {
@@ -84,11 +115,29 @@ App({
         ]
       });
     }
-    if (prompt.includes('原因') || prompt.includes('分析')) {
+    if (prompt.includes('原因') || prompt.includes('分析错题')) {
       return JSON.stringify({
         reasons: ['读题不认真', '计算粗心', '知识点掌握不牢'],
         mainReason: '计算粗心',
-        suggestion: '建议平时多做计算练习，养成检查的好习惯'
+        suggestion: '建议平时多做计算练习，养成检查的好习惯',
+        errorType: 'careless',
+        keyInfoHighlight: [
+          { text: '15个', type: '数量', missed: true },
+          { text: '分给', type: '动作', missed: false }
+        ],
+        readingTip: '做应用题时，先圈出题目中的数字和关键动作词（如"分给"、"买了"），再确定是加法还是减法。'
+      });
+    }
+    if (prompt.includes('讲解') || prompt.includes('正确答案')) {
+      return JSON.stringify({
+        answer: '15 - 7 + 5 = 13（个）',
+        steps: [
+          { step: 1, text: '小明一开始有15个苹果', visual: { type: 'bars', value: 15, label: '原有' } },
+          { step: 2, text: '分给小红7个，用减法：15 - 7 = 8（个）', visual: { type: 'bars', value: 8, label: '分出去后' } },
+          { step: 3, text: '又买了5个，用加法：8 + 5 = 13（个）', visual: { type: 'bars', value: 13, label: '现在' } }
+        ],
+        keyPoints: ['看清是"分出去"还是"买回来"', '分出去用减法，买回来用加法'],
+        tip: '可以画小棒或圆圈来帮助理解，每一步都要想清楚是变多还是变少。'
       });
     }
     if (prompt.includes('举一反三') || prompt.includes('相似题')) {

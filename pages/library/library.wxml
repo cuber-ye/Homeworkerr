@@ -3,7 +3,7 @@
   <view class="search-bar">
     <view class="search-input-wrap">
       <text class="search-icon">🔍</text>
-      <input class="search-input" placeholder="搜索题目内容、学科..." value="{{keyword}}" bindinput="onSearchInput" confirm-type="search" bindconfirm="doSearch" />
+      <input class="search-input" placeholder="搜索题目内容、学科、题型、知识点..." value="{{keyword}}" bindinput="onSearchInput" confirm-type="search" bindconfirm="doSearch" />
       <text class="clear-icon" wx:if="{{keyword}}" bindtap="clearSearch">✕</text>
     </view>
   </view>
@@ -13,6 +13,30 @@
       <view class="filter-row">
         <view class="filter-label">学科:</view>
         <view class="filter-tag {{filterSubject === item ? 'active' : ''}}" wx:for="{{subjects}}" wx:key="*this" bindtap="setSubjectFilter" data-value="{{item}}">{{item}}</view>
+      </view>
+    </scroll-view>
+    <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="filter-row">
+        <view class="filter-label">年级:</view>
+        <view class="filter-tag {{filterGrade === item ? 'active' : ''}}" wx:for="{{grades}}" wx:key="*this" bindtap="setGradeFilter" data-value="{{item}}">{{item}}</view>
+      </view>
+    </scroll-view>
+    <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="filter-row">
+        <view class="filter-label">学期:</view>
+        <view class="filter-tag {{filterTerm === item ? 'active' : ''}}" wx:for="{{terms}}" wx:key="*this" bindtap="setTermFilter" data-value="{{item}}">{{item}}</view>
+      </view>
+    </scroll-view>
+    <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="filter-row">
+        <view class="filter-label">难度:</view>
+        <view class="filter-tag {{filterDifficulty === item ? 'active' : ''}}" wx:for="{{difficulties}}" wx:key="*this" bindtap="setDifficultyFilter" data-value="{{item}}">{{item === 'basic' ? '基础题' : item === 'intermediate' ? '综合题' : item === 'advanced' ? '进阶题' : item}}</view>
+      </view>
+    </scroll-view>
+    <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="filter-row">
+        <view class="filter-label">题型:</view>
+        <view class="filter-tag {{filterQuestionType === item ? 'active' : ''}}" wx:for="{{questionTypes}}" wx:key="*this" bindtap="setQuestionTypeFilter" data-value="{{item}}">{{item}}</view>
       </view>
     </scroll-view>
     <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
@@ -37,7 +61,9 @@
         <view class="item-meta">
           <text class="tag tag-subject">{{item.subject}}</text>
           <text class="tag {{item.isWrong ? 'tag-wrong' : 'tag-correct'}}">{{item.isWrong ? '❌ 错' : '✅ 对'}}</text>
-          <text class="text-muted text-sm">{{item.dateStr}}</text>
+          <text class="tag tag-grade" wx:if="{{item.grade}}">{{item.grade}}{{item.term || ''}}</text>
+          <text class="tag" wx:if="{{item.difficultyInfo.label}}" style="background: {{item.difficultyInfo.color}}22; color: {{item.difficultyInfo.color}};">{{item.difficultyInfo.label}}</text>
+          <text class="tag tag-type" wx:if="{{item.questionType}}">#{{item.questionType}}</text>
         </view>
         <view class="item-reasons" wx:if="{{item.isWrong && item.reasons.length > 0}}">
           <text class="reason-text">原因：{{item.reasons.join('、')}}</text>
@@ -48,7 +74,8 @@
 
   <view class="empty-state" wx:if="{{results.length === 0}}">
     <view class="empty-icon">📚</view>
-    <view class="empty-text">{{keyword || filterSubject !== '全部' || filterResult !== 'all' ? '没有找到符合条件的题目' : '题库还是空的'}}</view>
-    <view class="btn btn-primary" style="width: 300rpx; margin-top: 20rpx;" bindtap="goUpload" wx:if="{{!keyword && filterSubject === '全部' && filterResult === 'all'}}">去上传题目</view>
+    <view class="empty-text">没有找到符合条件的题目</view>
+    <view class="empty-sub">换个筛选条件，或上传更多题目试试</view>
+    <view class="btn btn-primary" style="width: 300rpx; margin-top: 30rpx;" bindtap="goUpload">去上传题目</view>
   </view>
 </view>

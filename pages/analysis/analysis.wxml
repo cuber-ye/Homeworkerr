@@ -29,12 +29,36 @@
     </view>
   </view>
 
+  <view class="card" wx:if="{{stats.total > 0}}">
+    <view class="card-title">📈 学习洞察</view>
+    <view class="insight-grid">
+      <view class="insight-item insight-danger">
+        <view class="insight-num">{{carelessRate}}%</view>
+        <view class="insight-label">错题中粗心/读题不认真占比</view>
+      </view>
+      <view class="insight-item insight-warn">
+        <view class="insight-num">{{basicWrongRate}}%</view>
+        <view class="insight-label">基础题做错占全部题比例</view>
+      </view>
+      <view class="insight-item insight-info">
+        <view class="insight-num">{{autoAnalyzedRate}}%</view>
+        <view class="insight-label">已由AI自动分析的题目</view>
+      </view>
+    </view>
+  </view>
+
   <view class="card">
     <view class="card-title">按学科分析</view>
     <scroll-view scroll-x class="subject-scroll" enhanced show-scrollbar="{{false}}">
       <view class="subject-tabs">
         <view class="subject-tab {{activeSubject === '全部' ? 'active' : ''}}" bindtap="selectSubject" data-value="全部">全部</view>
         <view class="subject-tab {{activeSubject === item ? 'active' : ''}}" wx:for="{{subjects}}" wx:key="*this" bindtap="selectSubject" data-value="{{item}}">{{item}}</view>
+      </view>
+    </scroll-view>
+    <scroll-view scroll-x class="subject-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="subject-tabs">
+        <view class="subject-tab {{activeGrade === '全部' ? 'active' : ''}}" bindtap="selectGrade" data-value="全部">全年级</view>
+        <view class="subject-tab {{activeGrade === item ? 'active' : ''}}" wx:for="{{grades}}" wx:key="*this" bindtap="selectGrade" data-value="{{item}}">{{item}}</view>
       </view>
     </scroll-view>
   </view>
@@ -60,6 +84,53 @@
     <view class="empty-state" wx:else>
       <view class="empty-icon">📊</view>
       <view class="empty-text">暂无分类数据</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{gradeStats.length > 0}}">
+    <view class="card-title">🏫 各年级正确率</view>
+    <view class="grade-compare">
+      <view class="gc-item" wx:for="{{gradeStats}}" wx:key="grade">
+        <view class="gc-bar-wrap">
+          <view class="gc-bar" style="height: {{item.accuracy}}rpx; background: {{item.color}};"></view>
+          <view class="gc-val">{{item.accuracy}}%</view>
+        </view>
+        <view class="gc-grade">{{item.grade}}</view>
+        <view class="gc-count">{{item.total}}题</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{difficultyStats.length > 0}}">
+    <view class="card-title">📊 按难度统计</view>
+    <view class="difficulty-list">
+      <view class="difficulty-item" wx:for="{{difficultyStats}}" wx:key="key">
+        <view class="diff-label">
+          <view class="diff-dot" style="background: {{item.color}};"></view>
+          <text style="color: {{item.color}}; font-weight:600;">{{item.name}}</text>
+        </view>
+        <view class="diff-bar-wrap">
+          <view class="diff-bar" style="width: {{item.accuracy}}%; background: {{item.color}};"></view>
+        </view>
+        <view class="diff-val">{{item.accuracy}}%</view>
+        <view class="diff-sub">共{{item.total}} · 错{{item.wrong}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{questionTypeStats.length > 0}}">
+    <view class="card-title">🎯 易错题型 TOP</view>
+    <view class="type-list">
+      <view class="type-item" wx:for="{{questionTypeStats}}" wx:key="name">
+        <view class="type-name">#{{item.name}}</view>
+        <view class="type-bar-wrap">
+          <view class="type-bar" style="width: {{item.accuracy}}%; background: {{item.accuracy >= 80 ? '#52C41A' : item.accuracy >= 60 ? '#4A90D9' : '#FF6B6B'}};"></view>
+        </view>
+        <view class="type-info">
+          <text class="type-wrong" wx:if="{{item.wrong > 0}}">❌{{item.wrong}}错</text>
+          <text class="type-acc">{{item.accuracy}}%</text>
+        </view>
+      </view>
     </view>
   </view>
 

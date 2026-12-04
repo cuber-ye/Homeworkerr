@@ -1,0 +1,166 @@
+<!-- pages/progress/progress.wxml -->
+<view class="container">
+
+  <view class="card">
+    <view class="card-title">孩子当前阶段</view>
+    <view class="stage-picker">
+      <view class="stage-item" bindtap="showGradePicker">
+        <view class="stage-label">年级</view>
+        <view class="stage-value {{currentGrade ? 'active' : ''}}">{{currentGrade || '点击选择年级'}}</view>
+        <text class="stage-arrow">›</text>
+      </view>
+      <view class="stage-sep"></view>
+      <view class="stage-item" bindtap="showTermPicker">
+        <view class="stage-label">学期</view>
+        <view class="stage-value {{currentTerm ? 'active' : ''}}">{{currentTerm || '点击选择学期'}}</view>
+        <text class="stage-arrow">›</text>
+      </view>
+    </view>
+    <view class="stage-tip">选择后，下方进度将自动匹配该阶段的知识点掌握情况</view>
+  </view>
+
+  <view class="card" wx:if="{{overall.total > 0}}">
+    <view class="card-title">小学总体进度</view>
+    <view class="overall-summary">
+      <view class="overall-circle">
+        <view class="circle-inner">
+          <view class="circle-value">{{overall.accuracy}}%</view>
+          <view class="circle-label">总正确率</view>
+        </view>
+      </view>
+      <view class="overall-stats">
+        <view class="overall-stat">
+          <view class="os-value">{{overall.total}}</view>
+          <view class="os-label">已收录题目</view>
+        </view>
+        <view class="overall-stat correct">
+          <view class="os-value">{{overall.correct}}</view>
+          <view class="os-label">掌握</view>
+        </view>
+        <view class="overall-stat wrong">
+          <view class="os-value">{{overall.wrong}}</view>
+          <view class="os-label">待加强</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{overall.total > 0}}">
+    <view class="card-title">各年级进度</view>
+    <view class="grade-bars">
+      <view class="grade-bar-item" wx:for="{{gradeProgressList}}" wx:key="grade">
+        <view class="gb-header">
+          <text class="gb-name">{{item.grade}}</text>
+          <text class="gb-status" wx:if="{{item.hasData}}" style="color: {{item.statusColor}};">{{item.statusText}} · {{item.accuracy}}%</text>
+          <text class="gb-status text-muted" wx:else>暂无数据</text>
+        </view>
+        <view class="progress-bar" wx:if="{{item.hasData}}">
+          <view class="progress-fill" style="width: {{item.accuracy}}%; background: linear-gradient(90deg, {{item.accuracy >= 80 ? '#52C41A' : item.accuracy >= 60 ? '#4A90D9' : '#FF6B6B'}}, {{item.accuracy >= 80 ? '#73D13D' : item.accuracy >= 60 ? '#6BAED9' : '#FF8787'}});"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <block wx:if="{{currentGrade}}">
+    <view class="card" wx:if="{{currentStats}}">
+      <view class="card-title">{{currentGrade}}{{currentTerm || ''}} 阶段进度</view>
+      <view class="stage-stats" wx:if="{{currentStats.total > 0}}">
+        <view class="ss-item master">
+          <view class="ss-ring">
+            <view class="ss-pct" style="color: #52C41A;">{{currentStats.accuracy}}%</view>
+          </view>
+          <view class="ss-label">已掌握</view>
+        </view>
+        <view class="ss-divider"></view>
+        <view class="ss-item gap">
+          <view class="ss-ring">
+            <view class="ss-pct" style="color: #FF6B6B;">{{100 - currentStats.accuracy}}%</view>
+          </view>
+          <view class="ss-label">待加强</view>
+        </view>
+      </view>
+      <view class="stage-stats detail" wx:if="{{currentStats.total > 0}}">
+        <view class="ss-detail-item">
+          <text class="ss-d-num">{{currentStats.total}}</text>
+          <text class="ss-d-label">该阶段题目</text>
+        </view>
+        <view class="ss-detail-item">
+          <text class="ss-d-num text-success">{{currentStats.correct}}</text>
+          <text class="ss-d-label">做对</text>
+        </view>
+        <view class="ss-detail-item">
+          <text class="ss-d-num text-danger">{{currentStats.wrong}}</text>
+          <text class="ss-d-label">做错</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{knowledgeList.length > 0}}">
+      <view class="card-title">知识点掌握情况</view>
+      <view class="kp-list">
+        <view class="kp-item {{item.accuracy >= 80 ? 'kp-good' : item.accuracy >= 60 ? 'kp-mid' : 'kp-weak'}}"
+              wx:for="{{knowledgeList}}" wx:key="name">
+          <view class="kp-header">
+            <text class="kp-name">{{item.name}}</text>
+            <text class="kp-pct">{{item.accuracy}}%</text>
+          </view>
+          <view class="progress-bar">
+            <view class="progress-fill" style="width: {{item.accuracy}}%; background: {{item.accuracy >= 80 ? 'linear-gradient(90deg, #52C41A, #73D13D)' : item.accuracy >= 60 ? 'linear-gradient(90deg, #4A90D9, #6BAED9)' : 'linear-gradient(90deg, #FF6B6B, #FF8787)'}};"></view>
+          </view>
+          <view class="kp-meta">
+            <text>共 {{item.total}} 题</text>
+            <text class="kp-wrong" wx:if="{{item.wrong > 0}}">· 错 {{item.wrong}} 题待加强</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card empty-stage-tip" wx:if="{{knowledgeList.length === 0 && overall.total > 0}}">
+      <view class="empty-tip-icon">📊</view>
+      <view class="empty-tip-text">该阶段暂未识别到知识点</view>
+      <view class="empty-tip-sub">建议在上传题目时使用"AI智能分析"，让AI自动识别知识点</view>
+    </view>
+  </block>
+
+  <view class="card empty-stage-tip" wx:if="{{!currentGrade}}">
+    <view class="empty-tip-icon">🎯</view>
+    <view class="empty-tip-text">请选择孩子当前的年级和学期</view>
+    <view class="empty-tip-sub">选择后可以查看该阶段的详细学习进度和知识点掌握情况</view>
+  </view>
+
+  <view class="empty-state" wx:if="{{overall.total === 0}}">
+    <view class="empty-icon">📚</view>
+    <view class="empty-text">题库还是空的</view>
+    <view class="empty-sub">先上传一些题目，才能看到学习进度哦</view>
+    <view class="btn btn-primary" style="width: 300rpx; margin-top: 30rpx;" bindtap="goUpload">开始上传</view>
+  </view>
+
+</view>
+
+<view class="modal-mask" wx:if="{{showGradeModal}}" bindtap="hideGradePicker"></view>
+<view class="modal-bottom" wx:if="{{showGradeModal}}">
+  <view class="modal-header">选择年级</view>
+  <view class="grade-list">
+    <view class="grade-item {{currentGrade === '' ? 'clear' : ''}}" bindtap="clearGrade">
+      不指定
+    </view>
+    <view class="grade-item {{currentGrade === item ? 'active' : ''}}" wx:for="{{gradeOptions}}" wx:key="*this" bindtap="selectGrade" data-item="{{item}}">
+      {{item}}
+    </view>
+  </view>
+  <view class="btn btn-ghost" style="margin:20rpx;" bindtap="hideGradePicker">取消</view>
+</view>
+
+<view class="modal-mask" wx:if="{{showTermModal}}" bindtap="hideTermPicker"></view>
+<view class="modal-bottom" wx:if="{{showTermModal}}">
+  <view class="modal-header">选择学期</view>
+  <view class="grade-list">
+    <view class="grade-item {{currentTerm === '' ? 'clear' : ''}}" bindtap="clearTerm">
+      不指定
+    </view>
+    <view class="grade-item {{currentTerm === item ? 'active' : ''}}" wx:for="{{termOptions}}" wx:key="*this" bindtap="selectTerm" data-item="{{item}}">
+      {{item}}
+    </view>
+  </view>
+  <view class="btn btn-ghost" style="margin:20rpx;" bindtap="hideTermPicker">取消</view>
+</view>

@@ -7,7 +7,10 @@
     "pages/redo/redo",
     "pages/practice/practice",
     "pages/library/library",
-    "pages/detail/detail"
+    "pages/detail/detail",
+    "pages/progress/progress",
+    "pages/training/training",
+    "pages/explanation/explanation"
   ],
   "window": {
     "backgroundTextStyle": "light",

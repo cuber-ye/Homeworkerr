@@ -8,6 +8,24 @@
     <view class="welcome-emoji">📚</view>
   </view>
 
+  <view class="progress-quick" bindtap="goProgress">
+    <view class="pq-left">
+      <view class="pq-icon">🎯</view>
+      <view class="pq-text">
+        <view class="pq-title">学习进度</view>
+        <view class="pq-desc">查看各年级知识点掌握情况 →</view>
+      </view>
+    </view>
+    <view class="pq-right" wx:if="{{stats.total > 0}}">
+      <view class="pq-pct">{{stats.accuracy}}%</view>
+      <view class="pq-label">总体正确率</view>
+    </view>
+    <view class="pq-right" wx:else>
+      <view class="pq-pct text-muted">-</view>
+      <view class="pq-label text-muted">暂无数据</view>
+    </view>
+  </view>
+
   <view class="card">
     <view class="card-title">学习概览</view>
     <view class="stat-grid">

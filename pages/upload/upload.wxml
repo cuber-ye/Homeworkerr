@@ -20,8 +20,24 @@
 
   <view class="card" wx:if="{{imagePath}}">
     <view class="flex justify-between items-center mb-16">
-      <view class="card-title" style="margin-bottom:0;">AI识别结果</view>
-      <view class="btn btn-primary" style="height:56rpx; font-size:24rpx; padding:0 30rpx;" bindtap="recognizeText" wx:if="{{!recognizing}}">
+      <view class="card-title" style="margin-bottom:0;">AI智能分析</view>
+    </view>
+    <view class="btn btn-primary smart-btn" bindtap="smartAnalyze" wx:if="{{!smartAnalyzing}}">
+      🧠 一键AI智能分析（识别+分类+判断题）
+    </view>
+    <view class="loading" wx:if="{{smartAnalyzing}}">
+      <view class="loading-spinner"></view>
+      <text>AI正在全面分析中，请稍候...</text>
+    </view>
+    <view class="smart-hint" wx:if="{{!smartAnalyzing}}">
+      自动识别题目文字、判断学科/年级/难度/题型、识别错题并标注知识点
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{imagePath}}">
+    <view class="flex justify-between items-center mb-16">
+      <view class="card-title" style="margin-bottom:0;">题目识别</view>
+      <view class="btn btn-secondary" style="height:56rpx; font-size:24rpx; padding:0 30rpx;" bindtap="recognizeText" wx:if="{{!recognizing}}">
         {{recognized ? '重新识别' : '开始识别'}}
       </view>
     </view>
@@ -36,7 +52,7 @@
       </view>
     </view>
     <view wx:else class="text-muted text-center" style="padding:30rpx 0;">
-      请点击"开始识别"进行AI文字识别
+      可点击上方"一键AI智能分析"，或点击"开始识别"单独识别文字
     </view>
   </view>
 
@@ -49,9 +65,52 @@
         <text class="float-right text-muted">›</text>
       </view>
     </view>
+    <view class="grade-term-row">
+      <view class="input-group grade-term-item" bindtap="showGradePicker">
+        <view class="input-label">所属年级</view>
+        <view class="input-field">
+          <text class="{{grade ? 'text-primary' : 'text-muted'}}">{{grade || '请选择年级'}}</text>
+          <text class="float-right text-muted">›</text>
+        </view>
+      </view>
+      <view class="input-group grade-term-item" bindtap="showTermPicker">
+        <view class="input-label">学期</view>
+        <view class="input-field">
+          <text class="{{term ? 'text-primary' : 'text-muted'}}">{{term || '请选择学期'}}</text>
+          <text class="float-right text-muted">›</text>
+        </view>
+      </view>
+    </view>
     <view class="input-group">
-      <view class="input-label">题目分类</view>
-      <input class="input-field" value="{{category}}" bindinput="onCategoryInput" placeholder="如：计算、应用、几何等" />
+      <view class="input-label">难度等级</view>
+      <view class="difficulty-options">
+        <view
+          class="difficulty-option {{difficulty === item.value ? 'active' : ''}}"
+          wx:for="{{difficultyOptions}}" wx:key="value"
+          style="border-color: {{item.color}}; background: {{difficulty === item.value ? item.color + '22' : '#F5F7FA'}};"
+          bindtap="setDifficulty" data-value="{{item.value}}"
+        >
+          <text style="color: {{difficulty === item.value ? item.color : '#666'}};">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="input-group">
+      <view class="input-label">题型分类（AI自动判断或手动填写）</view>
+      <input class="input-field" value="{{questionType}}" bindinput="onQuestionTypeInput" placeholder="如：鸡兔同笼、行程问题、几何图形等" />
+    </view>
+    <view class="input-group">
+      <view class="input-label">知识点标签</view>
+      <view class="kp-tags" wx:if="{{knowledgePoints.length > 0}}">
+        <view class="kp-tag" wx:for="{{knowledgePoints}}" wx:key="*this">
+          {{item}}
+          <text class="kp-tag-del" bindtap="toggleKnowledgePoint" data-item="{{item}}">×</text>
+        </view>
+      </view>
+      <input class="input-field" style="margin-top: 10rpx;" placeholder="输入知识点后按回车添加" bindconfirm="onKnowledgeInput" />
+    </view>
+    <view class="input-group">
+      <view class="input-label">自定义分类</view>
+      <input class="input-field" value="{{category}}" bindinput="onCategoryInput" placeholder="如：计算、应用、几何等（可选）" />
     </view>
     <view class="input-group">
       <view class="input-label">这道题做对了吗？</view>
@@ -72,6 +131,9 @@
         </view>
       </view>
     </view>
+    <view class="auto-tag-row" wx:if="{{autoAnalyzed}}">
+      <text class="auto-tag">✨ 以上信息由AI自动分析，可手动修改</text>
+    </view>
   </view>
 
   <view class="save-area">
@@ -88,4 +150,26 @@
     </view>
   </view>
   <view class="btn btn-ghost" style="margin:20rpx;" bindtap="hideSubjectPicker">取消</view>
+</view>
+
+<view class="modal-mask" wx:if="{{showGradeModal}}" bindtap="hideGradePicker"></view>
+<view class="modal-bottom" wx:if="{{showGradeModal}}">
+  <view class="modal-header">选择年级</view>
+  <view class="subject-list">
+    <view class="subject-item {{grade === item ? 'active' : ''}}" wx:for="{{gradeOptions}}" wx:key="*this" bindtap="selectGrade" data-item="{{item}}">
+      {{item}}
+    </view>
+  </view>
+  <view class="btn btn-ghost" style="margin:20rpx;" bindtap="hideGradePicker">取消</view>
+</view>
+
+<view class="modal-mask" wx:if="{{showTermModal}}" bindtap="hideTermPicker"></view>
+<view class="modal-bottom" wx:if="{{showTermModal}}">
+  <view class="modal-header">选择学期</view>
+  <view class="subject-list">
+    <view class="subject-item {{term === item ? 'active' : ''}}" wx:for="{{termOptions}}" wx:key="*this" bindtap="selectTerm" data-item="{{item}}">
+      {{item}}
+    </view>
+  </view>
+  <view class="btn btn-ghost" style="margin:20rpx;" bindtap="hideTermPicker">取消</view>
 </view>

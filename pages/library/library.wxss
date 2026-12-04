@@ -25,3 +25,6 @@
 .item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx; margin-bottom: 8rpx; }
 .item-reasons { font-size: 24rpx; color: #FF6B6B; }
 .reason-text { background: #FFF1F0; padding: 6rpx 14rpx; border-radius: 8rpx; display: inline-block; }
+
+.tag-grade { background: #FFF7E6; color: #FA8C16; }
+.tag-type { background: #F3E8FD; color: #722ED1; }

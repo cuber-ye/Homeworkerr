@@ -1,0 +1,102 @@
+<!-- pages/explanation/explanation.wxml -->
+<view class="container">
+
+  <view class="loading-wrap" wx:if="{{loading}}">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">AI正在仔细分析这道题...</text>
+    <text class="loading-sub">马上就能看到详细讲解啦</text>
+  </view>
+
+  <block wx:if="{{loaded}}">
+
+    <view class="careless-warning" wx:if="{{showCarelessWarning}}" bindtap="hideCarelessWarning">
+      <view class="cw-icon">⚠️</view>
+      <view class="cw-content">
+        <view class="cw-title" wx:if="{{isCareless}}">这是一道简单题，但是做错了！</view>
+        <view class="cw-title" wx:else>这道题需要注意！</view>
+        <view class="cw-desc" wx:if="{{readingTip}}">{{readingTip}}</view>
+        <view class="cw-desc" wx:else>下次做的时候，一定要细心哦～</view>
+      </view>
+      <view class="cw-close">✕</view>
+    </view>
+
+    <view class="card" wx:if="{{record}}">
+      <view class="question-wrap">
+        <view class="q-badge">📝 题目</view>
+        <view class="q-text">{{record.questionText}}</view>
+        <view class="q-meta">
+          <text class="tag tag-subject">{{record.subject || '未分类'}}</text>
+          <text class="tag tag-grade" wx:if="{{record.grade}}">{{record.grade}}{{record.term || ''}}</text>
+          <text class="tag" wx:if="{{record.difficulty}}" style="background: {{record.difficulty === 'basic' ? '#F6FFED' : record.difficulty === 'intermediate' ? '#E8F4FD' : '#FFF7E6'}}; color: {{record.difficulty === 'basic' ? '#52C41A' : record.difficulty === 'intermediate' ? '#4A90D9' : '#FA8C16'}};">{{record.difficulty === 'basic' ? '基础题' : record.difficulty === 'intermediate' ? '综合题' : '进阶题'}}</text>
+          <text class="tag tag-type" wx:if="{{record.questionType}}">#{{record.questionType}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{keyInfoHighlight.length > 0}}">
+      <view class="card-title">🔑 题目中的关键信息</view>
+      <view class="ki-list">
+        <view class="ki-item" wx:for="{{keyInfoHighlight}}" wx:key="text">
+          <text class="ki-text">{{item.text}}</text>
+          <text class="ki-type ki-type-{{item.type}}">{{item.type || '关键'}}</text>
+        </view>
+      </view>
+      <view class="ki-tip">
+        💡 下次读题时，可以用铅笔把这些关键信息圈出来，就不容易漏掉啦！
+      </view>
+    </view>
+
+    <view class="card answer-card">
+      <view class="card-title">✅ 正确答案</view>
+      <view class="answer-box">{{answer}}</view>
+    </view>
+
+    <view class="card" wx:if="{{steps.length > 0}}">
+      <view class="card-title">📖 分步讲解</view>
+      <view class="step-list">
+        <view class="step-item" wx:for="{{steps}}" wx:key="step">
+          <view class="step-dot"></view>
+          <view class="step-num">第{{item.step}}步</view>
+          <view class="step-body">
+            <view class="step-text">{{item.text}}</view>
+            <view class="step-action" wx:if="{{item.action}}" bindtap="toggleStep" data-index="{{index}}">
+              💭 思路：{{item.action}}
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card diagram-card" wx:if="{{diagramData && diagramType !== 'none'}}">
+      <view class="card-title">📊 图形化理解</view>
+      <view class="diagram-wrap">
+        <canvas type="2d" id="diagramCanvas" class="diagram-canvas"></canvas>
+      </view>
+      <view class="diagram-desc" wx:if="{{diagramData.description}}">
+        {{diagramData.description}}
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{keyPoints.length > 0}}">
+      <view class="card-title">🎯 这道题考了什么</view>
+      <view class="kp-list">
+        <view class="kp-chip" wx:for="{{keyPoints}}" wx:key="*this">
+          {{item}}
+        </view>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{tip}}">
+      <view class="card-title">💡 小技巧</view>
+      <view class="tip-box">{{tip}}</view>
+    </view>
+
+    <view class="action-bar">
+      <view class="btn btn-secondary action-btn" bindtap="refresh">🔄 重新讲解</view>
+      <view class="btn btn-primary action-btn" wx:if="{{record}}" bindtap="goDetail">查看题目详情 →</view>
+      <view class="btn btn-primary action-btn" wx:else bindtap="goLibrary">返回题库</view>
+    </view>
+
+  </block>
+
+</view>

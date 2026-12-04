@@ -1,0 +1,99 @@
+<!-- pages/training/training.wxml -->
+<view class="container">
+
+  <view class="card">
+    <view class="card-title">选择训练类型</view>
+    <view class="type-stats" wx:if="{{typeStats.length > 0}}">
+      <view class="type-stat-item" wx:for="{{typeStats}}" wx:key="name" bindtap="selectType" data-type="{{item.name}}">
+        <view class="ts-top">
+          <view class="ts-name">{{item.name}}</view>
+          <view class="ts-wrong" wx:if="{{item.wrong > 0}}">{{item.wrong}}错</view>
+        </view>
+        <view class="ts-sub">
+          <text>共{{item.total}}题</text>
+          <text class="ts-grade" wx:if="{{item.gradeList}}">{{item.gradeList}}</text>
+        </view>
+        <view class="ts-progress">
+          <view class="ts-fill" style="width: {{item.accuracy}}%; background: {{item.accuracy >= 80 ? '#52C41A' : item.accuracy >= 60 ? '#4A90D9' : '#FF6B6B'}};"></view>
+        </view>
+        <view class="ts-pct">正确率 {{item.accuracy}}%</view>
+        <view class="ts-selected" wx:if="{{selectedType === item.name}}">✓ 已选</view>
+      </view>
+    </view>
+    <view class="empty-type" wx:if="{{typeStats.length === 0}}">
+      <view class="empty-icon">📋</view>
+      <view class="empty-text">题库中还没有按题型分类的题目</view>
+      <view class="empty-sub">上传题目时使用"AI智能分析"，AI会自动识别题型</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{selectedType}}">
+    <view class="card-title">训练模式</view>
+    <view class="mode-switch">
+      <view class="mode-item {{trainingMode === 'wrong' ? 'active' : ''}}" bindtap="setTrainingMode" data-mode="wrong">
+        <view class="mode-emoji">❌</view>
+        <view class="mode-name">错题重练</view>
+        <view class="mode-desc">该类型的错题</view>
+      </view>
+      <view class="mode-item {{trainingMode === 'all' ? 'active' : ''}}" bindtap="setTrainingMode" data-mode="all">
+        <view class="mode-emoji">📚</view>
+        <view class="mode-name">全部题目</view>
+        <view class="mode-desc">该类型所有题</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{selectedType}}">
+    <view class="flex justify-between items-center mb-16">
+      <view class="card-title" style="margin-bottom:0;">{{trainingMode === 'wrong' ? '该类型错题' : '该类型题目'}}</view>
+      <view class="text-sm text-muted">共 {{wrongQuestions.length}} 道</view>
+    </view>
+    <view class="wrong-list" wx:if="{{wrongQuestions.length > 0}}">
+      <view class="wrong-item" wx:for="{{wrongQuestions}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+        <view class="wrong-badge {{item.isWrong ? '' : 'ok'}}">{{item.isWrong ? '❌' : '✅'}}</view>
+        <view class="wrong-content">
+          <view class="wrong-text">{{item.questionText}}</view>
+          <view class="wrong-meta">
+            <text class="tag tag-subject">{{item.subject}}</text>
+            <text class="text-muted text-sm">{{item.dateStr}}</text>
+          </view>
+          <view class="wrong-reasons" wx:if="{{item.reasons.length > 0}}">
+            <text class="reason-text">{{item.reasons.join('、')}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="empty-mini" wx:else>
+      {{trainingMode === 'wrong' ? '该类型暂无错题' : '暂无该类型题目'}}
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{selectedType}}">
+    <view class="flex justify-between items-center mb-16">
+      <view class="card-title" style="margin-bottom:0;">举一反三扩展题</view>
+      <view class="btn btn-secondary gen-btn" wx:if="{{!generating}}" bindtap="generateExpanded">
+        🧠 AI生成
+      </view>
+    </view>
+    <view class="loading" wx:if="{{generating}}">
+      <view class="loading-spinner"></view>
+      <text>AI正在生成同类型扩展题...</text>
+    </view>
+    <view class="expanded-list" wx:if="{{expandedQuestions.length > 0}}">
+      <view class="expanded-item" wx:for="{{expandedQuestions}}" wx:key="index">
+        <view class="ei-num">{{index + 1}}</view>
+        <view class="ei-text">{{typeof item === 'string' ? item : (item.text || item.question || '')}}</view>
+      </view>
+    </view>
+    <view class="empty-mini" wx:elif="{{!generating}}">
+      点击上方"AI生成"按钮，生成同类型举一反三扩展题
+    </view>
+  </view>
+
+  <view class="export-bar" wx:if="{{selectedType && (wrongQuestions.length > 0 || expandedQuestions.length > 0)}}">
+    <view class="btn btn-primary" style="flex:1; height:88rpx;" bindtap="exportTraining">
+      {{exporting ? '导出中...' : '📄 导出训练文档'}}
+    </view>
+  </view>
+
+</view>
