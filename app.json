@@ -10,7 +10,8 @@
     "pages/detail/detail",
     "pages/progress/progress",
     "pages/training/training",
-    "pages/explanation/explanation"
+    "pages/explanation/explanation",
+    "pages/settings/settings"
   ],
   "window": {
     "backgroundTextStyle": "light",

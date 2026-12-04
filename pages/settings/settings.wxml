@@ -1,0 +1,78 @@
+<view class="container">
+  <view class="card">
+    <view class="card-title">① 选择 AI 服务商</view>
+    <view class="preset-list">
+      <view
+        wx:for="{{presetKeys}}"
+        wx:key="*this"
+        class="preset-item {{activePreset === item ? 'active' : ''}}"
+        data-key="{{item}}"
+        bindtap="onPresetTap"
+      >
+        <view class="preset-radio">
+          <view class="radio-dot" wx:if="{{activePreset === item}}"></view>
+        </view>
+        <view class="preset-info">
+          <view class="preset-name">{{presets[item].name}}</view>
+          <view class="preset-url">{{presets[item].apiUrl || '手动填写URL'}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">② 填写 API Key</view>
+    <view class="form-item">
+      <view class="form-label">API URL</view>
+      <input class="form-input" value="{{apiUrl}}" bindinput="onUrlInput" placeholder="https://api.xxx.com/v1/chat/completions" />
+    </view>
+    <view class="form-item">
+      <view class="form-label">API Key</view>
+      <input class="form-input" value="{{apiKey}}" bindinput="onKeyInput" placeholder="sk-xxxxxxxxxxxxxxxxxxxx" password="{{false}}" />
+    </view>
+    <view class="form-item">
+      <view class="form-label">模型名称 <text class="form-optional">（可选，有默认值）</text></view>
+      <input class="form-input" value="{{model}}" bindinput="onModelInput" placeholder="deepseek-chat / qwen-plus / gpt-4o ..." />
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">③ 测试连接</view>
+    <button class="btn-test" bindtap="testConnection" loading="{{testing}}" disabled="{{testing}}">
+      {{testing ? '连接中...' : '🔌 测试连接'}}
+    </button>
+    <view wx:if="{{testResult}}" class="test-result {{testSuccess ? 'ok' : 'fail'}}">{{testResult}}</view>
+  </view>
+
+  <view class="card warn-card">
+    <view class="warn-title">⚠️ 配置提醒</view>
+    <view class="warn-body">
+      小程序所有网络请求都需要在微信后台配置合法域名，否则请求会被拦截。
+    </view>
+    <view class="warn-step">
+      <view class="ws-num">1</view>
+      <view class="ws-text">登录 <text class="ws-highlight">mp.weixin.qq.com</text></view>
+    </view>
+    <view class="warn-step">
+      <view class="ws-num">2</view>
+      <view class="ws-text">开发 → 开发设置 → 服务器域名</view>
+    </view>
+    <view class="warn-step">
+      <view class="ws-num">3</view>
+      <view class="ws-text">request 合法域名添加：</view>
+    </view>
+    <view class="domain-row" bindtap="copyDomain" wx:if="{{activePreset !== 'custom'}}">
+      <text class="domain-text">{{presets[activePreset].domain}}</text>
+      <text class="domain-copy">📋 点我复制</text>
+    </view>
+  </view>
+
+  <view class="btn-group">
+    <button class="btn-clear" bindtap="clearConfig">清除配置</button>
+    <button class="btn-save" bindtap="saveConfig">💾 保存配置</button>
+  </view>
+
+  <view class="mock-tip" wx:if="{{saved}}">
+    保存后，小程序内所有 AI 功能（OCR、智能分析、讲解、举一反三）都会使用你的真实 API。连接测试通过即可正常使用。
+  </view>
+</view>

@@ -25,6 +25,7 @@ Page({
   goPractice() { wx.navigateTo({ url: '/pages/practice/practice' }); },
   goLibrary() { wx.switchTab({ url: '/pages/library/library' }); },
   goProgress() { wx.navigateTo({ url: '/pages/progress/progress' }); },
+  goSettings() { wx.navigateTo({ url: '/pages/settings/settings' }); },
   goDetail(e) {
     wx.navigateTo({ url: `/pages/detail/detail?id=${e.currentTarget.dataset.id}` });
   }

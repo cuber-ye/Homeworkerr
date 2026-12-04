@@ -9,6 +9,12 @@ App({
     if (!subjects) {
       wx.setStorageSync('subjects', ['语文', '数学', '英语', '科学', '其他']);
     }
+    const savedAI = wx.getStorageSync('aiConfig');
+    if (savedAI && savedAI.apiUrl && savedAI.apiKey) {
+      this.globalData.aiConfig.apiUrl = savedAI.apiUrl;
+      this.globalData.aiConfig.apiKey = savedAI.apiKey;
+      this.globalData.aiConfig.model = savedAI.model || this.globalData.aiConfig.model;
+    }
   },
 
   globalData: {

@@ -6,6 +6,7 @@
       <view class="welcome-subtitle">让错题变成进步的阶梯</view>
     </view>
     <view class="welcome-emoji">📚</view>
+    <view class="welcome-setting" bindtap="goSettings">⚙️</view>
   </view>
 
   <view class="progress-quick" bindtap="goProgress">
