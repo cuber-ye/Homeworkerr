@@ -1,74 +1,184 @@
 // pages/upload/upload.js
-const app = getApp();
-const storage = require('../../utils/storage.js');
-const util = require('../../utils/util.js');
+var app = getApp();
+var storage = require('../../utils/storage.js');
+var util = require('../../utils/util.js');
+
+var EMPTY_QUESTION = function () {
+  return {
+    questionText: '', subject: '', category: '',
+    isWrong: null, reasons: [],
+    grade: '', term: '', difficulty: '',
+    questionType: '', knowledgePoints: [],
+    autoAnalyzed: false, answer: ''
+  };
+};
+
+var parseAIJSON = function (raw) {
+  try {
+    var clean = raw.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+    var start = clean.indexOf('[');
+    var end = clean.lastIndexOf(']') + 1;
+    if (start > -1 && end > start) {
+      return JSON.parse(clean.substring(start, end));
+    }
+    start = clean.indexOf('{');
+    end = clean.lastIndexOf('}') + 1;
+    if (start > -1 && end > start) {
+      var obj = JSON.parse(clean.substring(start, end));
+      return [obj];
+    }
+    return null;
+  } catch (e) {
+    return null;
+  }
+};
 
 Page({
   data: {
-    imagePath: '', questionText: '', subject: '',
+    imagePath: '',
     subjectOptions: ['语文', '数学', '英语', '科学', '其他'],
-    showSubjectModal: false, category: '',
-    isWrong: null, reasons: [],
+    showSubjectModal: false,
     reasonOptions: ['读题不认真', '计算粗心', '知识点不熟', '公式记错', '题目太难', '理解偏差', '漏了条件', '其他原因'],
-    recognizing: false, recognized: false,
+    recognizing: false,
+    recognized: false,
 
     gradeOptions: storage.GRADE_OPTIONS,
     termOptions: storage.TERM_OPTIONS,
-    showGradeModal: false, showTermModal: false,
-    grade: '', term: '',
+    showGradeModal: false,
+    showTermModal: false,
 
     difficultyOptions: [
       { value: 'basic', label: '基础题', color: '#52C41A' },
       { value: 'intermediate', label: '综合题', color: '#4A90D9' },
       { value: 'advanced', label: '进阶题', color: '#FA8C16' }
     ],
-    difficulty: '',
 
-    questionType: '',
-    knowledgePoints: [],
+    questions: [],
+    currentIdx: 0,
+    editingQuestion: null,
+
+    questionText: '', subject: '', category: '',
+    isWrong: null, reasons: [],
+    grade: '', term: '', difficulty: '',
+    questionType: '', knowledgePoints: [],
     autoAnalyzed: false,
     smartAnalyzing: false
   },
-  onLoad() {
-    const subjects = wx.getStorageSync('subjects') || this.data.subjectOptions;
-    this.setData({ subjectOptions: subjects });
-  },
-  chooseImage() {
-    wx.chooseMedia({
-      count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], camera: 'back',
-      success: (res) => {
-        this.setData({ imagePath: res.tempFiles[0].tempFilePath, recognized: false, questionText: '', autoAnalyzed: false });
-      },
-      fail: (err) => { if (err.errMsg.indexOf('cancel') === -1) util.showToast('选择图片失败'); }
+
+  onLoad: function () {
+    var subjects = wx.getStorageSync('subjects') || this.data.subjectOptions;
+    var q = EMPTY_QUESTION();
+    this.setData({
+      subjectOptions: subjects,
+      questions: [q],
+      editingQuestion: q
     });
   },
-  previewImage() {
+
+  chooseImage: function () {
+    var that = this;
+    wx.chooseMedia({
+      count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], camera: 'back',
+      success: function (res) {
+        var q = EMPTY_QUESTION();
+        that.setData({
+          imagePath: res.tempFiles[0].tempFilePath,
+          recognized: false,
+          questions: [q],
+          currentIdx: 0,
+          editingQuestion: q,
+          questionText: '', subject: '', category: '',
+          isWrong: null, reasons: [],
+          grade: '', term: '', difficulty: '',
+          questionType: '', knowledgePoints: [],
+          autoAnalyzed: false
+        });
+      },
+      fail: function (err) { if (err.errMsg.indexOf('cancel') === -1) util.showToast('选择图片失败'); }
+    });
+  },
+
+  previewImage: function () {
     wx.previewImage({ urls: [this.data.imagePath], current: this.data.imagePath });
   },
-  clearImage() {
+
+  clearImage: function () {
+    var q = EMPTY_QUESTION();
     this.setData({
-      imagePath: '', questionText: '', recognized: false,
-      subject: '', category: '', isWrong: null, reasons: [],
+      imagePath: '', recognized: false,
+      questions: [q], currentIdx: 0, editingQuestion: q,
+      questionText: '', subject: '', category: '',
+      isWrong: null, reasons: [],
       grade: '', term: '', difficulty: '', questionType: '',
       knowledgePoints: [], autoAnalyzed: false
     });
   },
 
-  async recognizeText() {
+  switchToQuestion: function (idx) {
+    idx = Number(idx);
+    var q = this.data.questions[idx];
+    if (!q) return;
+    this.setData({
+      currentIdx: idx,
+      editingQuestion: q,
+      questionText: q.questionText || '',
+      subject: q.subject || '',
+      category: q.category || '',
+      isWrong: q.isWrong,
+      reasons: q.reasons || [],
+      grade: q.grade || '',
+      term: q.term || '',
+      difficulty: q.difficulty || '',
+      questionType: q.questionType || '',
+      knowledgePoints: q.knowledgePoints || [],
+      autoAnalyzed: !!q.autoAnalyzed
+    });
+  },
+
+  addQuestion: function () {
+    var q = EMPTY_QUESTION();
+    var list = this.data.questions.concat([q]);
+    this.setData({ questions: list });
+    this.switchToQuestion(list.length - 1);
+  },
+
+  removeQuestion: function (e) {
+    var idx = Number(e.currentTarget.dataset.idx);
+    var list = this.data.questions.slice();
+    if (list.length <= 1) {
+      list = [EMPTY_QUESTION()];
+    } else {
+      list.splice(idx, 1);
+    }
+    var target = idx >= list.length ? list.length - 1 : idx;
+    this.setData({ questions: list });
+    this.switchToQuestion(target);
+  },
+
+  async recognizeText: function () {
     if (!this.data.imagePath) return;
     this.setData({ recognizing: true });
     try {
-      const base64 = await util.imageToBase64(this.data.imagePath);
-      const result = await app.callAI('请识别这道题的文字内容，并判断是什么学科。返回JSON格式：{"text":"题目完整文字","subject":"学科"}', base64);
-      let parsedResult;
-      try {
-        let cleanResult = result.replace(/```json\s*/g, '').replace(/```\s*/g, '');
-        parsedResult = JSON.parse(cleanResult);
-      } catch (e) {
-        parsedResult = { text: result, subject: '' };
+      var base64 = await util.imageToBase64(this.data.imagePath);
+      var prompt = '请识别图片中所有的数学/语文/英语等题目文字。如果图中有多道题，请拆分成独立的题目。返回JSON数组格式：[{"text":"第1题完整文字","subject":"学科"},{"text":"第2题完整文字","subject":"学科"}]。每题text只包含该题自身的文字，不要包含其他题目。';
+      var result = await app.callAI(prompt, base64);
+      var parsed = parseAIJSON(result);
+      var questions;
+      if (parsed && parsed.length > 0) {
+        questions = parsed.map(function (item) {
+          var q = EMPTY_QUESTION();
+          q.questionText = item.text || '';
+          q.subject = item.subject || '';
+          return q;
+        });
+      } else {
+        var q = EMPTY_QUESTION();
+        q.questionText = result;
+        questions = [q];
       }
-      this.setData({ questionText: parsedResult.text || '', subject: parsedResult.subject || '', recognized: true });
-      util.showToast('识别成功！', 'success');
+      this.setData({ questions: questions });
+      this.switchToQuestion(0);
+      util.showToast('识别到 ' + questions.length + ' 道题', 'success');
     } catch (error) {
       util.showToast('识别失败，请重试');
     } finally {
@@ -76,57 +186,56 @@ Page({
     }
   },
 
-  async smartAnalyze() {
+  async smartAnalyze: function () {
     if (!this.data.imagePath) return util.showToast('请先选择图片');
     this.setData({ smartAnalyzing: true });
     util.showLoading('AI智能分析中...');
     try {
-      const base64 = await util.imageToBase64(this.data.imagePath);
-      const prompt = `请对这道题进行全面的智能分析，返回JSON格式，包含以下字段：
-{
-  "text": "题目完整文字（如已识别过请原样返回）",
-  "subject": "学科",
-  "grade": "所属年级（一年级到六年级）",
-  "term": "所属学期（上册或下册）",
-  "difficulty": "难度等级，只能是 basic（基础题）、intermediate（综合题）、advanced（进阶/奥数题）三者之一",
-  "questionType": "题型分类名称，如鸡兔同笼、行程问题、几何图形等，请根据题目自由判断最合适的分类名",
-  "knowledgePoints": ["涉及的知识点1", "知识点2"],
-  "isWrong": true或false（判断这道题学生是否做错了，基于图片中学生的答题痕迹判断）,
-  "answer": "这道题的正确答案",
-  "reasons": ["可能的错误原因1", "原因2"],
-  "keyInfoHighlight": [{"text": "关键信息文字", "type": "类型如数量/条件/动作"}]
-}
-
-请严格按照以上JSON格式返回，不要包含其他解释文字。`;
-      const result = await app.callAI(prompt, base64);
-      let parsedResult;
-      try {
-        let cleanResult = result.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
-        const jsonStart = cleanResult.indexOf('{');
-        const jsonEnd = cleanResult.lastIndexOf('}') + 1;
-        if (jsonStart > -1 && jsonEnd > jsonStart) {
-          cleanResult = cleanResult.substring(jsonStart, jsonEnd);
-        }
-        parsedResult = JSON.parse(cleanResult);
-      } catch (e) {
-        console.error('智能分析JSON解析失败:', e, result);
-        parsedResult = { text: result, subject: '' };
+      var base64 = await util.imageToBase64(this.data.imagePath);
+      var prompt = '请对图片中所有题目进行全面的智能分析。如果图片中有多道题，请分别分析每一道，返回JSON数组，每个元素对应一道题。JSON格式如下：\n' +
+        '[\n' +
+        '  {\n' +
+        '    "text": "题目完整文字",\n' +
+        '    "subject": "学科",\n' +
+        '    "grade": "所属年级（一年级到六年级）",\n' +
+        '    "term": "所属学期（上册或下册）",\n' +
+        '    "difficulty": "basic 或 intermediate 或 advanced",\n' +
+        '    "questionType": "题型分类名，如鸡兔同笼、行程问题",\n' +
+        '    "knowledgePoints": ["知识点1", "知识点2"],\n' +
+        '    "isWrong": true或false,\n' +
+        '    "answer": "正确答案",\n' +
+        '    "reasons": ["错误原因1", "原因2"]\n' +
+        '  }\n' +
+        ']\n' +
+        '请严格返回JSON数组，不要包含其他文字。';
+      var result = await app.callAI(prompt, base64);
+      var parsed = parseAIJSON(result);
+      var questions;
+      if (parsed && parsed.length > 0) {
+        questions = parsed.map(function (item) {
+          var q = EMPTY_QUESTION();
+          q.questionText = item.text || '';
+          q.subject = item.subject || '';
+          q.grade = item.grade || '';
+          q.term = item.term || '';
+          q.difficulty = item.difficulty || '';
+          q.questionType = item.questionType || '';
+          q.knowledgePoints = Array.isArray(item.knowledgePoints) ? item.knowledgePoints : [];
+          q.isWrong = typeof item.isWrong === 'boolean' ? item.isWrong : null;
+          q.reasons = Array.isArray(item.reasons) && item.isWrong ? item.reasons : [];
+          q.answer = item.answer || '';
+          q.autoAnalyzed = true;
+          return q;
+        });
+      } else {
+        var fallback = EMPTY_QUESTION();
+        fallback.questionText = result;
+        questions = [fallback];
       }
-      this.setData({
-        questionText: parsedResult.text || this.data.questionText || '',
-        subject: parsedResult.subject || this.data.subject || '',
-        grade: parsedResult.grade || '',
-        term: parsedResult.term || '',
-        difficulty: parsedResult.difficulty || '',
-        questionType: parsedResult.questionType || '',
-        knowledgePoints: Array.isArray(parsedResult.knowledgePoints) ? parsedResult.knowledgePoints : [],
-        isWrong: typeof parsedResult.isWrong === 'boolean' ? parsedResult.isWrong : null,
-        reasons: Array.isArray(parsedResult.reasons) && parsedResult.isWrong ? parsedResult.reasons : [],
-        autoAnalyzed: true,
-        recognized: true
-      });
+      this.setData({ questions: questions, recognized: true });
+      this.switchToQuestion(0);
       util.hideLoading();
-      util.showToast('AI分析完成！', 'success');
+      util.showToast('AI分析完成，共 ' + questions.length + ' 道题', 'success');
     } catch (error) {
       util.hideLoading();
       util.showToast('智能分析失败，请重试');
@@ -135,98 +244,141 @@ Page({
     }
   },
 
-  onTextInput(e) { this.setData({ questionText: e.detail.value }); },
-  onCategoryInput(e) { this.setData({ category: e.detail.value }); },
-  onQuestionTypeInput(e) { this.setData({ questionType: e.detail.value }); },
-
-  showSubjectPicker() { this.setData({ showSubjectModal: true }); },
-  hideSubjectPicker() { this.setData({ showSubjectModal: false }); },
-  selectSubject(e) { this.setData({ subject: e.currentTarget.dataset.item, showSubjectModal: false }); },
-
-  showGradePicker() { this.setData({ showGradeModal: true }); },
-  hideGradePicker() { this.setData({ showGradeModal: false }); },
-  selectGrade(e) { this.setData({ grade: e.currentTarget.dataset.item, showGradeModal: false }); },
-
-  showTermPicker() { this.setData({ showTermModal: true }); },
-  hideTermPicker() { this.setData({ showTermModal: false }); },
-  selectTerm(e) { this.setData({ term: e.currentTarget.dataset.item, showTermModal: false }); },
-
-  setDifficulty(e) {
-    this.setData({ difficulty: e.currentTarget.dataset.value });
+  syncCurrent: function () {
+    var idx = this.data.currentIdx;
+    var list = this.data.questions.slice();
+    if (!list[idx]) return;
+    list[idx] = {
+      questionText: this.data.questionText,
+      subject: this.data.subject,
+      category: this.data.category,
+      isWrong: this.data.isWrong,
+      reasons: this.data.reasons,
+      grade: this.data.grade,
+      term: this.data.term,
+      difficulty: this.data.difficulty,
+      questionType: this.data.questionType,
+      knowledgePoints: this.data.knowledgePoints,
+      autoAnalyzed: this.data.autoAnalyzed,
+      answer: list[idx].answer || ''
+    };
+    this.setData({ questions: list });
   },
 
-  setJudge(e) {
-    const value = e.currentTarget.dataset.value === 'true';
-    this.setData({ isWrong: value });
-    if (!value) this.setData({ reasons: [] });
+  onTextInput: function (e) { this.setData({ questionText: e.detail.value }); this.syncCurrent(); },
+  onCategoryInput: function (e) { this.setData({ category: e.detail.value }); this.syncCurrent(); },
+  onQuestionTypeInput: function (e) { this.setData({ questionType: e.detail.value }); this.syncCurrent(); },
+
+  showSubjectPicker: function () { this.setData({ showSubjectModal: true }); },
+  hideSubjectPicker: function () { this.setData({ showSubjectModal: false }); },
+  selectSubject: function (e) { this.setData({ subject: e.currentTarget.dataset.item, showSubjectModal: false }); this.syncCurrent(); },
+
+  showGradePicker: function () { this.setData({ showGradeModal: true }); },
+  hideGradePicker: function () { this.setData({ showGradeModal: false }); },
+  selectGrade: function (e) { this.setData({ grade: e.currentTarget.dataset.item, showGradeModal: false }); this.syncCurrent(); },
+
+  showTermPicker: function () { this.setData({ showTermModal: true }); },
+  hideTermPicker: function () { this.setData({ showTermModal: false }); },
+  selectTerm: function (e) { this.setData({ term: e.currentTarget.dataset.item, showTermModal: false }); this.syncCurrent(); },
+
+  setDifficulty: function (e) { this.setData({ difficulty: e.currentTarget.dataset.value }); this.syncCurrent(); },
+  setJudge: function (e) {
+    var value = e.currentTarget.dataset.value === 'true';
+    this.setData({ isWrong: value, reasons: value ? this.data.reasons : [] });
+    this.syncCurrent();
   },
-  toggleReason(e) {
-    const item = e.currentTarget.dataset.item;
-    let reasons = [...this.data.reasons];
-    const index = reasons.indexOf(item);
+  toggleReason: function (e) {
+    var item = e.currentTarget.dataset.item;
+    var reasons = this.data.reasons.slice();
+    var index = reasons.indexOf(item);
     if (index > -1) reasons.splice(index, 1);
     else reasons.push(item);
-    this.setData({ reasons });
+    this.setData({ reasons: reasons });
+    this.syncCurrent();
   },
-  toggleKnowledgePoint(e) {
-    const item = e.currentTarget.dataset.item;
-    let kps = [...this.data.knowledgePoints];
-    const index = kps.indexOf(item);
+  toggleKnowledgePoint: function (e) {
+    var item = e.currentTarget.dataset.item;
+    var kps = this.data.knowledgePoints.slice();
+    var index = kps.indexOf(item);
     if (index > -1) kps.splice(index, 1);
     else kps.push(item);
     this.setData({ knowledgePoints: kps });
+    this.syncCurrent();
   },
-  onKnowledgeInput(e) {
-    const val = e.detail.value.trim();
+  onKnowledgeInput: function (e) {
+    var val = e.detail.value.trim();
     if (!val) return;
-    const kps = [...this.data.knowledgePoints];
+    var kps = this.data.knowledgePoints.slice();
     if (!kps.includes(val)) kps.push(val);
     this.setData({ knowledgePoints: kps });
+    this.syncCurrent();
   },
 
-  async saveRecord() {
-    const { imagePath, questionText, subject, category, isWrong, reasons,
-            grade, term, difficulty, questionType, knowledgePoints, autoAnalyzed } = this.data;
-    if (!imagePath) return util.showToast('请先选择图片');
-    if (!questionText.trim()) return util.showToast('请先识别或输入题目内容');
-    if (!subject) return util.showToast('请选择学科');
-    if (isWrong === null) return util.showToast('请判断这道题的对错');
+  async saveAllRecords: function () {
+    var that = this;
+    var list = this.data.questions.slice();
+    var valid = [];
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i];
+      if (!q.questionText || !q.questionText.trim()) continue;
+      if (!q.subject) continue;
+      if (q.isWrong === null) continue;
+      valid.push(q);
+    }
+    if (valid.length === 0) {
+      return util.showToast('请至少完整填写一道题');
+    }
 
-    util.showLoading('保存中...');
+    util.showLoading('正在保存 ' + valid.length + ' 道题...');
     try {
-      const savedImagePath = await this.saveImageToLocal(imagePath);
-      const record = storage.addRecord({
-        imagePath: savedImagePath, questionText: questionText.trim(),
-        subject, category, isWrong, reasons: isWrong ? reasons : [],
-        grade, term, difficulty, questionType,
-        knowledgePoints, autoAnalyzed,
-        practiceQuestions: []
-      });
+      var savedImagePath = await this.saveImageToLocal(this.data.imagePath);
+      var savedIds = [];
+      for (var j = 0; j < valid.length; j++) {
+        var q2 = valid[j];
+        var rec = storage.addRecord({
+          imagePath: savedImagePath,
+          questionText: q2.questionText.trim(),
+          subject: q2.subject,
+          category: q2.category,
+          isWrong: q2.isWrong,
+          reasons: q2.isWrong ? (q2.reasons || []) : [],
+          grade: q2.grade,
+          term: q2.term,
+          difficulty: q2.difficulty,
+          questionType: q2.questionType,
+          knowledgePoints: q2.knowledgePoints || [],
+          autoAnalyzed: !!q2.autoAnalyzed,
+          practiceQuestions: []
+        });
+        savedIds.push(rec.id);
+      }
       util.hideLoading();
-      util.showToast('保存成功！', 'success');
-      setTimeout(() => {
-        this.clearImage();
-        if (isWrong) {
+      util.showToast('成功保存 ' + savedIds.length + ' 道题！', 'success');
+      var firstIsWrong = valid[0].isWrong;
+      setTimeout(function () {
+        that.clearImage();
+        if (savedIds.length === 1 && firstIsWrong) {
           wx.showModal({
             title: '保存成功', content: '这是一道错题，是否现在进行错题原因分析？',
             confirmText: '去分析', cancelText: '稍后再说',
-            success: (res) => { if (res.confirm) wx.navigateTo({ url: `/pages/reason/reason?id=${record.id}` }); }
+            success: function (res) { if (res.confirm) wx.navigateTo({ url: '/pages/reason/reason?id=' + savedIds[0] }); }
           });
         }
-      }, 500);
+      }, 600);
     } catch (error) {
       util.hideLoading();
       util.showToast('保存失败');
     }
   },
-  saveImageToLocal(tempPath) {
-    return new Promise((resolve, reject) => {
-      const fs = wx.getFileSystemManager();
-      const ext = tempPath.split('.').pop();
-      const filename = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-      const destPath = `${wx.env.USER_DATA_PATH}/images/${filename}`;
-      try { fs.accessSync(`${wx.env.USER_DATA_PATH}/images`); } catch (e) { fs.mkdirSync(`${wx.env.USER_DATA_PATH}/images`, true); }
-      fs.copyFile({ srcPath: tempPath, destPath, success: () => resolve(destPath), fail: reject });
+
+  saveImageToLocal: function (tempPath) {
+    return new Promise(function (resolve, reject) {
+      var fs = wx.getFileSystemManager();
+      var ext = tempPath.split('.').pop();
+      var filename = Date.now() + '_' + Math.random().toString(36).slice(2) + '.' + ext;
+      var destPath = wx.env.USER_DATA_PATH + '/images/' + filename;
+      try { fs.accessSync(wx.env.USER_DATA_PATH + '/images'); } catch (e) { fs.mkdirSync(wx.env.USER_DATA_PATH + '/images', true); }
+      fs.copyFile({ srcPath: tempPath, destPath: destPath, success: function () { resolve(destPath); }, fail: reject });
     });
   }
 });

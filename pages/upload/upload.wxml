@@ -18,6 +18,25 @@
     </view>
   </view>
 
+  <view class="card" wx:if="{{imagePath && questions.length > 0}}">
+    <view class="card-title">当前题目（{{currentIdx + 1}} / {{questions.length}}）</view>
+    <scroll-view scroll-x enable-flex class="q-tabs">
+      <view
+        wx:for="{{questions}}"
+        wx:key="*this"
+        class="q-tab {{currentIdx === index ? 'active' : ''}}"
+        bindtap="switchToQuestion"
+        data-idx="{{index}}"
+      >
+        <view class="q-tab-num">第{{index + 1}}题</view>
+        <view class="q-tab-del" catchtap="removeQuestion" data-idx="{{index}}" wx:if="{{questions.length > 1}}">×</view>
+      </view>
+      <view class="q-tab q-tab-add" bindtap="addQuestion">
+        <text>＋ 添加</text>
+      </view>
+    </scroll-view>
+  </view>
+
   <view class="card" wx:if="{{imagePath}}">
     <view class="flex justify-between items-center mb-16">
       <view class="card-title" style="margin-bottom:0;">AI智能分析</view>
@@ -137,7 +156,9 @@
   </view>
 
   <view class="save-area">
-    <view class="btn btn-primary" style="width:100%; height:96rpx; font-size:32rpx;" bindtap="saveRecord" wx:if="{{imagePath}}">保存到题库</view>
+    <view class="btn btn-primary" style="width:100%; height:96rpx; font-size:32rpx;" bindtap="saveAllRecords" wx:if="{{imagePath}}">
+      💾 保存全部 {{questions.length}} 道题到题库
+    </view>
   </view>
 </view>
 
