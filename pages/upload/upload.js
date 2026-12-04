@@ -1,4 +1,4 @@
-// pages/upload/upload.js
+﻿// pages/upload/upload.js
 var app = getApp();
 var storage = require('../../utils/storage.js');
 var util = require('../../utils/util.js');
@@ -155,7 +155,7 @@ Page({
     this.switchToQuestion(target);
   },
 
-  async recognizeText: function () {
+  async recognizeText() {
     if (!this.data.imagePath) return;
     this.setData({ recognizing: true });
     try {
@@ -186,7 +186,7 @@ Page({
     }
   },
 
-  async smartAnalyze: function () {
+  async smartAnalyze() {
     if (!this.data.imagePath) return util.showToast('请先选择图片');
     this.setData({ smartAnalyzing: true });
     util.showLoading('AI智能分析中...');
@@ -314,7 +314,7 @@ Page({
     this.syncCurrent();
   },
 
-  async saveAllRecords: function () {
+  async saveAllRecords() {
     var that = this;
     var list = this.data.questions.slice();
     var valid = [];
